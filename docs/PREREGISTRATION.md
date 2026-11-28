@@ -93,3 +93,41 @@ simulator one hour stale, (d) the simulator alone.
 **Pass (test half):** G > 0 with the bootstrap lower bound > 0; G above every placebo; still
 positive after dropping the best event-round; the ledger reconciles (cash + settled payouts =
 final bankroll, to the cent).
+
+### H2 result (2026-11-28): **FAILED (narrowly)**
+
+`python -m scripts.backtest_round_leader 1000` and `... 10000`. One backtester bug was fixed
+before these numbers: the Kelly optimiser was not scale invariant (at $10,000 it returned almost
+no positions); it now solves in units of the Kelly sub-bankroll. No rule was changed. All books
+reconcile (ledger sum = final cash, asserted per event-round).
+
+G = mean ln(1 + R) per event-round, bootstrap 95 % CI:
+
+| Half | Signal | G at $1,000 | 95 % CI | G at $10,000 | 95 % CI |
+|---|---|---|---|---|---|
+| fit | blend | +3.70 % | +0.53 .. +7.27 | +4.62 % | +1.92 .. +7.80 |
+| fit | market (placebo a) | -1.78 % | | -0.43 % | |
+| fit | sharpened (b) | -0.72 % | | +0.18 % | |
+| fit | stale blend (c) | -1.38 % | | -1.05 % | |
+| fit | simulator (d) | +4.87 % | | +5.16 % | |
+| **test** | **blend** | **+1.39 %** | **-1.22 .. +4.06** | **+1.88 %** | **-0.51 .. +4.40** |
+| test | market (a) | -1.30 % | -2.75 .. -0.20 | -0.35 % | |
+| test | sharpened (b) | -1.09 % | | -0.27 % | |
+| test | stale blend (c) | -0.86 % | | +0.76 % | |
+| test | simulator (d) | +2.08 % | -2.83 .. +7.66 | +1.72 % | -2.36 .. +6.08 |
+
+Test half, blend at $1,000: traded in 45 of 45 event-rounds, 9.4 fills and $216 staked per
+round, fees $6.7; without the best event-round +0.66 %. At $10,000: $1,983 staked, fees $55.
+
+Against the criteria: G > 0 yes, **lower bound > 0 no**; above the market, sharpened and stale
+placebos yes, **above the simulator-alone signal no** (at $1,000; yes at $10,000); positive
+without the best event-round yes; ledger reconciles yes. Verdict: not passed. The direction is
+consistent (positive in both halves, every market-only placebo negative, the one-hour-stale
+signal loses most of the edge), but 45 event-rounds cannot separate +1-2 % per round from zero.
+
+## H2b: forward test of H2 on live recordings (registered 2026-11-28)
+
+Same rules, signal and parameters as H2 (w = 0.623, k = 1.21), no refitting, applied to every
+PGA Tour round-leader market from 2026-12-01 on, using live-recorded ESPN leaderboards and
+Kalshi order books (fills checked against recorded depth, decisions within 5 minutes of a
+scoring update instead of hourly). Evaluated after 60 event-rounds with the H2 pass criteria.

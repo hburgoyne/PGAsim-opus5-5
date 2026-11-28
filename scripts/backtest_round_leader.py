@@ -1,0 +1,134 @@
+"""Pre-registered H2 backtest: trade Kalshi round-leader markets with the model blend, plus the
+placebos. Rules: docs/PREREGISTRATION.md (H2) and pgasim/markets/backtest.py.
+
+usage: python -m scripts.backtest_round_leader [bankroll]
+Needs data/processed/round_leader_vs_market_2026.parquet (scripts/compare_round_leader.py).
+"""
+from __future__ import annotations
+
+import math
+import sys
+
+import numpy as np
+import pandas as pd
+
+from pgasim.http import REPO
+from pgasim.markets.backtest import KELLY, MAX_DEPLOYED, FILL_SHARE, EDGE, Book, fee_pc, kelly_targets
+
+P = REPO / "data" / "processed"
+SPLIT = pd.Timestamp("2026-07-01", tz="UTC")
+W_BLEND, K_SHARP = 0.623, 1.210        # fitted on the fit half (log loss), see H2
+
+
+def signals(d: pd.DataFrame) -> pd.DataFrame:
+    key = [d.event_id.values, d.target.values, d.time.values]
+
+    def norm(q):
+        q = np.where(d.alive & (d.mkt > 0), np.maximum(q, 1e-6), 0.0)
+        return q / pd.Series(q).groupby(key).transform("sum").replace(0, np.nan).values
+
+    d = d.sort_values(["event_id", "target", "player_id", "time"]).copy()
+    g = d.groupby(["event_id", "target", "player_id"])
+    stale = g.p.shift(1).where(g.time.diff() == pd.Timedelta(hours=1))
+    lm, ls = np.log(np.maximum(d.mkt, 1e-9)), np.log(np.maximum(d.p, 1e-9))
+    key = [d.event_id.values, d.target.values, d.time.values]
+    d["blend"] = norm(np.exp((1 - W_BLEND) * lm + W_BLEND * ls))
+    d["market"] = norm(d.mkt)
+    d["sharpened"] = norm(np.maximum(d.mkt, 1e-12) ** K_SHARP)
+    d["stale_blend"] = norm(np.exp((1 - W_BLEND) * lm + W_BLEND * np.log(np.maximum(stale.fillna(d.p), 1e-9))))
+    d["sim"] = norm(d.p)
+    return d
+
+
+def run_round(x: pd.DataFrame, c: pd.DataFrame, sig: str, bankroll: float) -> tuple[float, Book]:
+    book = Book(bankroll)
+    tick = x.ticker.dropna().unique()
+    cc = c[c.ticker.isin(tick)].sort_values("time")
+    by_t = {t: g for t, g in cc.groupby("time")}
+    times = sorted(x.time.unique())
+    for t in times:
+        s = x[(x.time == t) & x.ticker.notna()]
+        last = cc[cc.time <= t].groupby("ticker").last()
+        s = s[s.ticker.isin(last.index)]
+        if s.empty:
+            continue
+        q = last.loc[s.ticker]
+        bid, ask = q.bid_close.fillna(0).to_numpy(), q.ask_close.fillna(1).to_numpy()
+        p = s[sig].fillna(0).to_numpy()
+        mk = s.ticker.to_numpy()
+        nxt = by_t.get(t + pd.Timedelta(hours=1))
+        nxt = nxt.set_index("ticker") if nxt is not None else None
+
+        def fill(m, side, action, n, price):
+            """Next-hour fill rule; returns contracts filled."""
+            if nxt is None or m not in nxt.index or n <= 0:
+                return 0
+            r = nxt.loc[m]
+            vol = float(r.volume or 0)
+            if side == "yes":
+                ok = (r.ask_low <= price) if action == "buy" else (r.bid_high >= price)
+            else:   # NO buy at 1 - bid  <=> YES sell at bid; NO sell at 1 - ask <=> YES buy at ask
+                ok = (r.bid_high >= 1 - price) if action == "buy" else (r.ask_low <= 1 - price)
+            if not ok or not np.isfinite(vol):
+                return 0
+            k = int(min(n, math.floor(FILL_SHARE * vol)))
+            book.trade(t, m, side, action, k, price)
+            return k
+
+        # exits: edge flipped
+        for i, m in enumerate(mk):
+            if book.yes.get(m, 0) > 0 and p[i] < bid[i] - fee_pc(bid[i]) - EDGE and bid[i] > 0:
+                fill(m, "yes", "sell", book.yes[m], bid[i])
+            if book.no.get(m, 0) > 0 and (1 - p[i]) < (1 - ask[i]) - fee_pc(1 - ask[i]) - EDGE and ask[i] < 1:
+                fill(m, "no", "sell", book.no[m], 1 - ask[i])
+        # entries: fractional Kelly on the Kelly sub-bankroll, capped by the deployment limit
+        held_y = np.array([book.yes.get(m, 0) for m in mk], float)
+        held_n = np.array([book.no.get(m, 0) for m in mk], float)
+        kcash = KELLY * bankroll - book.cost
+        room = MAX_DEPLOYED * bankroll - book.cost
+        if kcash <= 0 or room <= 0:
+            continue
+        dy, dn = kelly_targets(p, ask, bid, held_y, held_n, kcash)
+        cost = (dy * (ask + 0.07 * ask * (1 - ask))).sum() + (dn * ((1 - bid) + 0.07 * bid * (1 - bid))).sum()
+        scale = min(1.0, room / cost) if cost > 0 else 0.0
+        for i, m in enumerate(mk):
+            fill(m, "yes", "buy", int(dy[i] * scale), ask[i])
+            fill(m, "no", "buy", int(dn[i] * scale), 1 - bid[i])
+    # settle: YES pays 1/N (rounded down to the cent) to tied leaders
+    y = x.drop_duplicates("ticker").set_index("ticker").y
+    pay = {m: math.floor(100 * v + 1e-9) / 100 for m, v in y.items() if pd.notna(m)}
+    book.settle(pay)
+    total = bankroll + sum(r[-1] for r in book.ledger)
+    assert abs(total - book.cash) < 1e-6, "ledger does not reconcile"
+    return book.cash / bankroll - 1, book
+
+
+def main(bankroll: float) -> None:
+    d = pd.read_parquet(P / "round_leader_vs_market_2026.parquet")
+    d = signals(d)
+    c = pd.read_parquet(P / "kalshi_candles_60m.parquet",
+                        filters=[("series", "in", ["KXPGAR1LEAD", "KXPGAR2LEAD", "KXPGAR3LEAD"])])
+    rows = []
+    for sig in ("blend", "market", "sharpened", "stale_blend", "sim"):
+        for (eid, tgt), x in d.groupby(["event_id", "target"]):
+            R, book = run_round(x, c, sig, bankroll)
+            buys = [r for r in book.ledger if r[3] == "buy"]
+            rows.append(dict(signal=sig, event_id=eid, target=tgt, half="test" if x.start.iloc[0] >= SPLIT else "fit",
+                             R=R, n_fills=len(buys), contracts=sum(r[4] for r in buys),
+                             staked=sum(r[4] * r[5] + r[6] for r in buys), fees=sum(r[6] for r in book.ledger)))
+        print(sig, "done", flush=True)
+    t = pd.DataFrame(rows)
+    t["G"] = np.log1p(t.R)
+    t.to_parquet(P / f"h2_backtest_{int(bankroll)}.parquet", index=False)
+    rng = np.random.default_rng(0)
+    print(f"\nbankroll ${bankroll:,.0f} per event-round")
+    for (half, sig), g in t.groupby(["half", "signal"]):
+        bs = [rng.choice(g.G.to_numpy(), len(g)).mean() for _ in range(5000)]
+        drop = g.G.drop(g.G.idxmax()).mean()
+        print(f"{half:4s} {sig:12s} n={len(g):2d} G={g.G.mean():+.4f} CI=[{np.percentile(bs, 2.5):+.4f}, "
+              f"{np.percentile(bs, 97.5):+.4f}] w/o best={drop:+.4f} traded rounds={int((g.n_fills > 0).sum()):2d} "
+              f"fills/round={g.n_fills.mean():5.1f} staked=${g.staked.mean():7.0f} fees=${g.fees.mean():5.1f}")
+
+
+if __name__ == "__main__":
+    main(float(sys.argv[1]) if len(sys.argv) > 1 else 1000.0)

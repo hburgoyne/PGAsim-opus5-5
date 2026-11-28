@@ -75,6 +75,8 @@ def main() -> None:
                     y.loc[gg.index[ok], "mkt"] = power_devig(gg.mid[ok].to_numpy())
             if y[y.y > 0].mid.notna().mean() < 0.9:      # leader's market not matched
                 continue
+            y["ticker"] = y.player_id.map(dict(zip(tk.player_id, tk.ticker)))
+            y["event_ticker"] = r.event_ticker
             y["start"] = ev.set_index("event_id").start.get(r.espn_id)
             rows.append(y)
     d = pd.concat(rows, ignore_index=True)
