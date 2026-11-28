@@ -21,18 +21,19 @@ import pandas as pd
 
 @dataclass
 class SkillParams:
-    # tuned on 2012-2020 by scripts/tune_skill.py (squared error of next-round strokes gained),
-    # with the scale anchored so the average active player is 0
-    tau_days: float = 590.0      # e-folding time of the decay of old rounds
-    k0: float = 3.5              # prior strength, in (decayed) rounds
+    # tuned on 2012-2020 by scripts/tune_skill.py (squared error of PGA Tour round strokes
+    # gained), ratings built from all four tours, scale anchored (average active player = 0)
+    tau_days: float = 417.0      # e-folding time of the decay of old rounds
+    k0: float = 1.03             # prior strength, in (decayed) rounds
     prior_new: float = -1.18     # prior mean without history, vs the average active player = 0
     sd_round: float = 2.8        # round-to-round SD, used for the simulation
-    weight_cap: float = 41.7     # cap on effective rounds (keeps ratings responsive)
+    weight_cap: float = 46.8     # cap on effective rounds (keeps ratings responsive)
     # prior for a debutant by the tour of his first round (None: use prior_new for every tour)
-    prior_by_tour: dict | None = None
+    prior_by_tour: dict | None = field(default_factory=lambda: {
+        "pga": -1.956, "eur": -1.380, "ntw": -1.134, "liv": 0.004})
     # prior from the world ranking where known: owgr_a + owgr_b * log(points + 0.02)
-    owgr_a: float | None = None
-    owgr_b: float = 0.0
+    owgr_a: float | None = -0.339
+    owgr_b: float = 0.227
 
 
 @dataclass
@@ -82,6 +83,8 @@ def all_tour_rounds(leagues=("pga", "eur", "ntw", "liv")) -> pd.DataFrame:
 class Ratings:
     params: SkillParams = field(default_factory=SkillParams)
     hist: dict = field(default_factory=dict)
+    _am_week: int = -1
+    _am_value: float = 0.0
 
     def prior(self, pid: str, tour: str | None = None) -> float:
         p = self.params
@@ -105,10 +108,15 @@ class Ratings:
         return (p.k0 * pr + s) / (p.k0 + w), w, h.n
 
     def active_mean(self, day: float, window: float = 365.0) -> float:
-        """Mean rating of players with a round in the past `window` days (0 if none)."""
+        """Mean rating of players with a round in the past `window` days (0 if none).
+        Computed once per calendar week (several tours play the same week)."""
+        wk = int(day // 7)
+        if self._am_week == wk:
+            return self._am_value
         vals = [self.rating(p, day)[0] for p, h in self.hist.items()
                 if day - h.t <= window and h.n >= 10 and h.tour_seen_pga]
-        return float(np.mean(vals)) if vals else 0.0
+        self._am_week, self._am_value = wk, (float(np.mean(vals)) if vals else 0.0)
+        return self._am_value
 
     def update(self, pid: str, day: float, sg: float, pre: float, tour: str = "pga") -> None:
         p = self.params

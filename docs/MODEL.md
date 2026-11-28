@@ -27,8 +27,25 @@ Tuned on 2012-2020 by squared error of next-round strokes gained. Out of sample 
 RMSE 2.826 strokes against a raw SD of 2.97. A player-specific variance is **not** used: the
 residual SD of a player in one season barely predicts the next (correlation 0.03).
 
-Known gaps: course per player-round on multi-course events; LIV players have no PGA Tour rounds
-after 2022, so their ratings are stale at majors; no strokes-gained categories or course fit.
+**v2 additions (all tours + world ranking):**
+
+* **Rounds from every tour ESPN covers:** DP World Tour (253k rounds, 2010+), Korn Ferry Tour
+  (194k, 2010+, with holes) and LIV (10k, 2022+, round scores only) are pooled with the PGA Tour
+  (302k). ESPN player ids are shared across tours. The round-difficulty step links the tours'
+  scales through players who play several tours; the anchor (rating 0) is the average active
+  player who has played on the PGA Tour. Out-of-sample error on PGA Tour rounds 2021-2024:
+  2.826 -> **2.812**.
+* **Debutant prior by tour** of the player's first round.
+* **World ranking (OWGR) as the prior:** a player's rating shrinks towards
+  a + b x log(OWGR points average + 0.02), taken from the week before the event, instead of a flat
+  prior. OWGR history comes from owgr.com's public JSON (`scripts/fetch_owgr.py`), matched by name
+  for 2,152 of 2,470 PGA Tour players since 2014. Effect (2021-2024, out of sample, OWGR added
+  post hoc): players with 0-10 rounds of history 3.561 -> 3.457, 10-50 rounds 3.088 -> 3.072,
+  50+ rounds 2.779 -> 2.775. As expected, rankings help where results are scarce and add almost
+  nothing for established players, whose results already contain the information.
+
+Known gaps: course per player-round on multi-course events; no strokes-gained categories or
+course fit.
 
 ## 2. Simulator (`pgasim/models/sim.py`)
 
@@ -47,8 +64,31 @@ floor punishes hard).
 Simulated books have realistic tie structure: top 5 pays 5.8 players on average (ESPN 6.0),
 top 10 11.5 (11.6), cut ~72.
 
-Not yet modelled: hole-by-hole scoring distributions, wave / weather correlation, withdrawals,
-front / back nine difficulty.
+**Waves and today's conditions (v2, tested on 2019-2021):** a shared random shock per (round,
+wave) (SD 0.6 strokes per round), where the wave split is known at the time (R1-R2 from the
+start, later rounds 14 h before their first tee time), and the remaining holes of the round in
+progress use the scoring rate observed so far in that round and wave (shrunk, 150 holes). Winner
+log loss: 2.610 (v1) / 2.611 (waves) / 2.608 (conditions) / 2.609 (both). **Waves do not move
+winner probabilities**: contenders mostly share waves, and the cut absorbs most of the draw. They
+matter for cut, round-leader and matchup markets, which use the hole simulator below.
+
+Not yet modelled in the winner simulator: hole-by-hole distributions, withdrawals.
+
+## 2b. Hole-level model (`pgasim/models/holes.py`) and round leaders (`pgasim/models/roundsim.py`)
+
+Per hole, the score (-2 .. +3 vs par) is drawn from an empirical table by par and the player's
+expected score m = field mean on the hole + slope[par] x (skill - field skill). Skill matters
+more on long holes: 0.042 / 0.056 / 0.071 strokes per hole per stroke of round skill for par 3 /
+4 / 5 (sum over a round = 1.00, the rating scale). Holes are close to independent within a round:
+per-hole SDs 0.61 / 0.65 / 0.73 add to a round SD of 2.80. Out-of-sample calibration (fitted
+2016-2021, tested 2022-2023): predicted eagle / birdie / par / bogey / double+ rates within about
+0.5 percentage points of actual for each par.
+
+The round simulator plays every remaining hole to the end of a target round, with conditions per
+(round, wave, par) estimated from the field's completed holes and a shared wave shock, and pays
+tied leaders 1/N (Kalshi's round-leader rule). Pre-round log loss of the actual leader
+(2023 only so far): R1 4.63 (uniform 4.77), R2 2.52 (4.76), R3 1.72 (4.24). The round-1 leader
+is close to a lottery before play starts.
 
 ## 3. Results (time-averaged winner log loss, hourly snapshots during play, each event equal)
 
