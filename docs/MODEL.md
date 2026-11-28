@@ -189,9 +189,11 @@ pre-registered strategy round.
 
 ## 4. Next steps
 
-1. **Phase 3 on round-leader markets:** pre-register a strategy (signal = blend, fitted on
-   Jan-Jun 2026), port the F1 backtester with Kalshi fees and limit-order execution, placebos
-   (market on itself, sharpened market, stale model). Then live paper trading.
+1. **Phase 3 on round-leader markets: done, narrowly failed** (docs/PREREGISTRATION.md, H2).
+   Test half +1.4 % per event-round at $1,000 (CI -1.2 .. +4.1 %), +1.9 % at $10,000
+   (CI -0.5 .. +4.4 %); every market-only placebo negative. Next: the H2b forward test on live
+   recordings (needs the live recorder on the always-on machine), which also tests execution
+   against real order books at minute resolution.
 2. **Pre-tournament skill** is still where the market is ahead for winners (~0.15 nats): course
    history and fit, form, and the information that strokes-gained categories carry.
 3. Price top-N / make-cut / head-to-heads / 3-balls with the hole simulator and compare with
