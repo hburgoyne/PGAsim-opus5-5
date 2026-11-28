@@ -158,3 +158,31 @@ $1,000 and $10,000).
 
 **Exploratory only (not a test):** the H3b exit applied to the H2 round-leader backtest; its test
 half has already been seen for H2, so it is reported as descriptive.
+
+### H3 / H3b result (2026-11-28): **FAILED**
+
+`python -m scripts.backtest_winner 1000`. Test = 39 events of 2026, G per event:
+
+| Exit | Signal | Fit 2025 (33) | Test 2026 (39) | Test 95 % CI | Test w/o best |
+|---|---|---|---|---|---|
+| hold (H3) | **blend** | +1.74 % | **+1.74 %** | -0.35 .. +4.32 | +0.92 % |
+| hold | market itself | +1.27 % | +0.88 % | -0.22 .. +2.61 | +0.18 % |
+| hold | sharpened | +1.49 % | +0.88 % | | |
+| hold | stale blend | -2.14 % | -2.78 % | | |
+| hold | simulator | +2.73 % | +1.20 % | | |
+| take profit (H3b) | **blend** | +1.67 % | **+1.42 %** | -0.77 .. +3.88 | +0.58 % |
+| take profit | market itself | +1.27 % | +0.91 % | | |
+
+Neither passes (CI includes 0). Taking profit on convergence does not help (blend 5.6 sells per
+event instead of 2.1, slightly lower G). Note the "market itself" placebo is not ~0 here: the
+power de-vig shifts probability to favourites, and favourites are under-priced (MARKET_AUDIT
+section 4), so trading the de-vigged market already harvests part of the favourite-longshot bias;
+the blend's increment over it is about +0.9 % per event and not significant.
+
+**Exploratory (round leaders, test half already seen for H2):** the take-profit exit gives test
+G +1.33 % (CI -1.2 .. +3.9 %) vs +1.39 % holding: no difference.
+
+**Exploratory (short-horizon reversal):** hourly changes in market logit have autocorrelation
+-0.06 (winner) and -0.07 (round leader); after moves larger than 0.3 in logit, the next hour
+gives back 7 % (winner) and 11 % (round leader) of the move, i.e. about 0.3c on a move from
+10 % to 13 %, well below spread plus fees. Not tradable at hourly resolution.

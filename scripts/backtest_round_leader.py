@@ -20,7 +20,7 @@ SPLIT = pd.Timestamp("2026-07-01", tz="UTC")
 W_BLEND, K_SHARP = 0.623, 1.210        # fitted on the fit half (log loss), see H2
 
 
-def signals(d: pd.DataFrame) -> pd.DataFrame:
+def signals(d: pd.DataFrame, w_blend: float = W_BLEND, k_sharp: float = K_SHARP) -> pd.DataFrame:
     key = [d.event_id.values, d.target.values, d.time.values]
 
     def norm(q):
@@ -32,15 +32,18 @@ def signals(d: pd.DataFrame) -> pd.DataFrame:
     stale = g.p.shift(1).where(g.time.diff() == pd.Timedelta(hours=1))
     lm, ls = np.log(np.maximum(d.mkt, 1e-9)), np.log(np.maximum(d.p, 1e-9))
     key = [d.event_id.values, d.target.values, d.time.values]
-    d["blend"] = norm(np.exp((1 - W_BLEND) * lm + W_BLEND * ls))
+    d["blend"] = norm(np.exp((1 - w_blend) * lm + w_blend * ls))
     d["market"] = norm(d.mkt)
-    d["sharpened"] = norm(np.maximum(d.mkt, 1e-12) ** K_SHARP)
-    d["stale_blend"] = norm(np.exp((1 - W_BLEND) * lm + W_BLEND * np.log(np.maximum(stale.fillna(d.p), 1e-9))))
+    d["sharpened"] = norm(np.maximum(d.mkt, 1e-12) ** k_sharp)
+    d["stale_blend"] = norm(np.exp((1 - w_blend) * lm + w_blend * np.log(np.maximum(stale.fillna(d.p), 1e-9))))
     d["sim"] = norm(d.p)
     return d
 
 
-def run_round(x: pd.DataFrame, c: pd.DataFrame, sig: str, bankroll: float) -> tuple[float, Book]:
+def run_round(x: pd.DataFrame, c: pd.DataFrame, sig: str, bankroll: float,
+              exit_rule: str = "flip") -> tuple[float, Book]:
+    """Backtest one event-round (or event). exit_rule: 'flip' = sell only when the edge has
+    flipped (H2/H3); 'converge' = also sell once the market has reached the model (H3b)."""
     book = Book(bankroll)
     tick = x.ticker.dropna().unique()
     cc = c[c.ticker.isin(tick)].sort_values("time")
@@ -75,12 +78,16 @@ def run_round(x: pd.DataFrame, c: pd.DataFrame, sig: str, bankroll: float) -> tu
             book.trade(t, m, side, action, k, price)
             return k
 
-        # exits: edge flipped
+        # exits: edge flipped (always), or market converged to the model (exit_rule='converge')
         for i, m in enumerate(mk):
-            if book.yes.get(m, 0) > 0 and p[i] < bid[i] - fee_pc(bid[i]) - EDGE and bid[i] > 0:
-                fill(m, "yes", "sell", book.yes[m], bid[i])
-            if book.no.get(m, 0) > 0 and (1 - p[i]) < (1 - ask[i]) - fee_pc(1 - ask[i]) - EDGE and ask[i] < 1:
-                fill(m, "no", "sell", book.no[m], 1 - ask[i])
+            if book.yes.get(m, 0) > 0 and bid[i] > 0:
+                flipped = p[i] < bid[i] - fee_pc(bid[i]) - EDGE
+                if flipped or (exit_rule == "converge" and bid[i] >= p[i]):
+                    fill(m, "yes", "sell", book.yes[m], bid[i])
+            if book.no.get(m, 0) > 0 and ask[i] < 1:
+                flipped = (1 - p[i]) < (1 - ask[i]) - fee_pc(1 - ask[i]) - EDGE
+                if flipped or (exit_rule == "converge" and (1 - ask[i]) >= (1 - p[i])):
+                    fill(m, "no", "sell", book.no[m], 1 - ask[i])
         # entries: fractional Kelly on the Kelly sub-bankroll, capped by the deployment limit
         held_y = np.array([book.yes.get(m, 0) for m in mk], float)
         held_n = np.array([book.no.get(m, 0) for m in mk], float)
