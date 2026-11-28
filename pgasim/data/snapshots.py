@@ -109,6 +109,7 @@ def snapshot_table(ed: EventData, freq: str = "1h") -> pd.DataFrame:
         ts = ts.append(pd.DatetimeIndex([end]))
     h = ed.holes.sort_values(["player_id", "done_time"])
     h = h.assign(rel=h.strokes - h.par)
+    h = h[h.rel.notna()]          # a few hundred ESPN holes have no par / strokes
     out = []
     alive = {t: alive_at(ed, t) for t in ts}
     winner = set(ed.results.loc[ed.results.position_display == "1", "player_id"])

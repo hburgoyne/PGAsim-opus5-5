@@ -127,6 +127,9 @@ def build() -> dict[str, pd.DataFrame]:
     results = pd.DataFrame(res_rows)
     rounds = pd.DataFrame(rnd_rows)
     holes = pd.DataFrame(hole_rows)
+    # ESPN sometimes adds empty placeholder periods (302, 402, 501, ...): drop them
+    rounds = rounds[rounds["round"].between(1, 10)]
+    holes = holes[holes["round"].between(1, 10)]
     for df in (events,):
         for col in ("start", "end"):
             df[col] = pd.to_datetime(df[col], utc=True)

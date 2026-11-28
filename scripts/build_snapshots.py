@@ -25,7 +25,13 @@ def main() -> None:
         rs = res[res.event_id == e.event_id]
         if r.tee_time.notna().mean() < 0.9 or rs.position_display.eq("1").sum() != 1:
             continue
-        n_rounds = int(r[r.is_playoff != True]["round"].max())  # noqa: E712
+        # rounds actually played (weather can shorten an event): the winner's regulation rounds
+        win_id = rs.loc[rs.position_display == "1", "player_id"].iloc[0]
+        reg = r[(r.is_playoff != True) & r.lb_strokes.between(55, 95)]  # noqa: E712
+        wr = reg[reg.player_id == win_id]["round"]
+        if wr.empty:
+            continue
+        n_rounds = int(wr.max())
         ed = EventData(e.event_id, hole_times(r, h), rs, n_rounds)
         if ed.holes.empty:
             continue
