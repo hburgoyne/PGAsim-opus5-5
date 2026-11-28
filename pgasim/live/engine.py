@@ -69,6 +69,7 @@ class Engine:
         self.rng = np.random.default_rng(seed)
         self.s = EngineState(bankroll=bankroll, winner_bankroll=bankroll)
         self.prev_t = None
+        self.markets: dict = {}            # ticker -> (player_id, round) for every market seen
 
     # ------------------------------------------------------------------ state
     def player_state(self, f) -> pd.DataFrame:
@@ -288,13 +289,16 @@ class Engine:
         if tot.empty:
             return None
         lead = set(tot[tot == tot.min()].index)
-        q = f.quotes[f.quotes["round"] == r]
+        # every market of this round ever seen (a held market may have no quote at this moment)
+        tick = {m: pid for m, (pid, rr) in self.markets.items() if pd.notna(rr) and int(rr) == r}
         return {m: (math.floor(100 / len(lead) + 1e-9) / 100 if pid in lead else 0.0)
-                for m, pid in zip(q.ticker, q.player_id)}
+                for m, pid in tick.items()}
 
     # ------------------------------------------------------------------ step
     def step(self, f) -> dict:
         t = f.time
+        for m, pid, rr in zip(f.quotes.ticker, f.quotes.player_id, f.quotes["round"]):
+            self.markets[m] = (pid, rr)
         if self.prev_t is not None:
             self._fill_orders(t)
         p = self.player_state(f)
@@ -329,8 +333,11 @@ class Engine:
         if len(mw) and not f.final and gap_w <= MAX_UNMATCHED:
             self._decide("W", t, qw, bw, names, "to win")
         if f.final and "W" in self.s.books and hasattr(self.feed, "results"):
+            # settle only once Kalshi has posted a winner (live, results can lag ESPN's "final")
             res = self.feed.results()
-            self._settle("W", {m: res.get(m, 0.0) for m in qw.ticker})
+            winner_mk = [m for m, (pid, rr) in self.markets.items() if pd.isna(rr)]   # round None / NaN
+            if any(res.get(m, 0.0) > 0 for m in winner_mk):
+                self._settle("W", {m: res.get(m, 0.0) for m in winner_mk})
         self.prev_t = t
         return self.render(f, p, win, mw, bw, target, out_rl)
 

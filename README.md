@@ -1,23 +1,33 @@
-# PGA Tour live win-probability simulator
+# PGA Tour win-probability simulator and Kalshi experiment
 
-Live PGA Tour tournament state -> every player's win / top-N / make-cut probability (plus what-if
-scenarios) in a trading-style UI, and a test of whether it beats Kalshi's golf markets by enough to
-trade.
+Live PGA Tour tournament state -> every player's win / top-N / make-cut / round-leader probability
+in a trading-style UI, and a test of whether it beats Kalshi's golf markets by enough to trade.
+Sister project of an F1 experiment; the plan and lessons carried over are in
+[`docs/PROJECT_BRIEF.md`](docs/PROJECT_BRIEF.md).
 
-* **Plan and decisions:** [`docs/PROJECT_BRIEF.md`](docs/PROJECT_BRIEF.md) (lessons from the F1
-  sister project, section 5 = decisions, section 6 = corrections).
-* **Phase 0 result:** [`docs/MARKET_AUDIT.md`](docs/MARKET_AUDIT.md) - go for modelling; the market
-  is liquid and good (beats a naive leaderboard baseline by 19 %), no model-free edge found.
-* **Model:** [`docs/MODEL.md`](docs/MODEL.md) - winner simulator about level with Kalshi (blend +0.07 nats on 2026, not significant vs the placebo); **round-leader markets: blend beats the sharpened market by 0.078 nats out of sample (CI +0.03 .. +0.14)**; the pre-registered trading backtest on them made +1.4-1.9 % per event-round on the test half but its CI includes zero (H2 failed narrowly; forward test H2b registered).
-* **Data:** [`docs/DATA.md`](docs/DATA.md) - ESPN hole-by-hole 2010-2026, Kalshi, Open-Meteo.
-* **Live desk:** [`docs/LIVE.md`](docs/LIVE.md) - recorder, paper-trading engine and the desk UI (`python -m scripts.live run`, then http://localhost:8765/).
-* **Pre-registered tests:** [`docs/PREREGISTRATION.md`](docs/PREREGISTRATION.md).
+**Agents and reviewers: start with [`CLAUDE.md`](CLAUDE.md).**
+
+## Where things stand (2026-11-28)
+
+| Phase | Result | Document |
+|---|---|---|
+| 0. Market audit | Go. Kalshi winner markets trade ~$4.5M per event in 2026 and are good: 8-10 % lower log loss than a naive leaderboard baseline. No model-free edge (H1 failed). | [`docs/MARKET_AUDIT.md`](docs/MARKET_AUDIT.md) |
+| 1. Data | ESPN hole-by-hole 2010-2026 (PGA Tour, Korn Ferry) and round scores (DP World, LIV), OWGR history, weather, Kalshi metadata and hourly candles. | [`docs/DATA.md`](docs/DATA.md) |
+| 2. Model | Causal skill ratings (all tours + OWGR prior), winner simulator, hole-by-hole round simulator. Winner: about level with Kalshi; blend +0.07 nats, not significant vs the sharpened-market placebo. **Round leaders: blend beats the sharpened market by 0.078 nats out of sample (CI +0.03 .. +0.14).** | [`docs/MODEL.md`](docs/MODEL.md) |
+| 3. Strategy | Pre-registered backtests: round leaders +1.4-1.9 % per round on the test half but CI includes 0 (H2 narrowly failed); winner markets failed (H3). | [`docs/PREREGISTRATION.md`](docs/PREREGISTRATION.md) |
+| 4. Live | Recorder, paper-trading engine (H2 rules, bankroll compounds per settled round) and desk UI with 2026 playback. Not yet run on a live event. | [`docs/LIVE.md`](docs/LIVE.md) |
+
+Code map, data flow, tables and the full rebuild order: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+Known weaknesses and open items: [`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md).
+
+## Quick start
 
 ```bash
-pip install -e .                         # numpy, pandas, pyarrow, requests, scipy
-python -m pgasim.data.build              # rebuild ESPN tables from data/raw
-python -m pgasim.markets.build           # rebuild Kalshi tables
-python -m scripts.build_snapshots        # hourly causal player states
-python -m scripts.audit_markets          # market audit tables
+python -m pip install -e .          # Python 3.11+: numpy, pandas, pyarrow, requests, scipy
 python -m pytest -q tests
+python -m scripts.live run          # live desk at http://localhost:8765/ (tournament weeks)
 ```
+
+All raw API responses are committed under `data/raw/` (except DataGolf, whose terms forbid
+redistribution), so every table and result can be rebuilt offline; see docs/ARCHITECTURE.md.
+Nothing in this repository places real orders.

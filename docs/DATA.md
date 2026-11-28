@@ -4,12 +4,19 @@ All raw responses are cached as gzip JSON under `data/raw/<source>/` and committ
 see below), so every processed table can be rebuilt offline:
 
 ```bash
-python -m scripts.fetch_espn 2010 2027          # ESPN calendars, leaderboards, hole-by-hole
+python -m scripts.fetch_espn 2010 2027          # ESPN PGA Tour: calendars, leaderboards, hole-by-hole
+python -m scripts.fetch_espn 2010 2026 eur      # DP World Tour (also ntw = Korn Ferry, liv = LIV 2022+)
 python -m scripts.fetch_kalshi meta             # Kalshi series, events, markets
-python -m scripts.fetch_kalshi candles 60 winner,top5,top10,top20,make_cut,h2h
-python -m pgasim.data.build                     # -> data/processed/{events,results,rounds,holes}
+python -m scripts.fetch_kalshi candles 60 winner,top5,top10,top20,make_cut,h2h,r1_lead,r2_lead,r3_lead
+python -m scripts.fetch_owgr                    # world ranking history (needs results.parquet)
+python -m scripts.fetch_weather                 # course coordinates + hourly weather
+python -m pgasim.data.build [eur|ntw|liv]       # -> data/processed/{events,results,rounds,holes}[_league]
 python -m pgasim.markets.build                  # -> data/processed/kalshi_*
 ```
+
+Every processed table, its columns and the script that writes it are listed in
+docs/ARCHITECTURE.md. Sizes (2026-11-28): raw ESPN 80 MB (all tours), raw Kalshi 175 MB,
+raw OWGR 27 MB, processed tables 146 MB, UI playback 9 MB.
 
 Re-running a fetch only requests what is not cached yet (each response is written atomically),
 so every fetch is restartable. For long runs on the cloud session, wrap the command so `data/` is
@@ -49,6 +56,25 @@ What was verified (2026-11-28, `python -m pgasim.data.build`):
 * Early-season cut fields (`cut_round`, `cut_count`) are unreliable before ~2016; derive the cut
   from player statuses instead.
 
+## Other tours on ESPN (same endpoints, league slug `eur`, `ntw`, `liv`)
+
+Cached under `data/raw/espn_<league>/`, processed into `*_<league>.parquet`. ESPN player ids are
+shared across tours, so the ratings pool all of them (docs/MODEL.md 1).
+
+| League | Seasons | Events | Rounds | Hole-by-hole |
+|---|---|---|---|---|
+| `eur` DP World Tour | 2010-2026 | 630 | 253k | no (round scores only) |
+| `ntw` Korn Ferry Tour | 2010-2026 | 439 | 194k | yes |
+| `liv` LIV Golf | 2022-2026 | 62 | 10k | no (round scores only) |
+
+## OWGR (owgr.com public JSON, free)
+
+`apiweb.owgr.com/api/owgr/...`: the current ranking list (`rankings/getRankings`), player search
+(`search/getSearchPlayers`) and weekly history per player (`playerprofile/getPlayerRankingHistory`,
+weekly rank and points average back to the player's first ranked week). `scripts/fetch_owgr.py`
+matches every PGA Tour player since 2014 by name: 2,152 of 2,470 matched (313 not found, 5
+ambiguous), 1.4M weekly rows. Dates come in mixed formats (`2026-11-22`, `1/1/2023`).
+
 ## Kalshi (public market data, no auth)
 
 * `GET /series/{s}`, `/events?series_ticker=`, `/markets?event_ticker=` and
@@ -68,6 +94,14 @@ What was verified (2026-11-28, `python -m pgasim.data.build`):
   `quadratic_with_maker_fees`; top-N, make cut, matchups and round markets are plain `quadratic`.
 * PGA Tour series used are listed in `pgasim/markets/kalshi.py` (`PGA_SERIES`), from a listing of
   every Golf-tagged series on 2026-11-28.
+* **Candle coverage:** winner markets all; top-N, make cut, head-to-head and round leaders only
+  where more than 100 contracts traded (`MIN_VOLUME` in `scripts/fetch_kalshi.py`), about 99 % of
+  their volume. Thin markets therefore have no historical quotes (docs/KNOWN_ISSUES.md #3).
+* **Settlement rules that matter:** top-N "including ties" pays every tied player in full; round
+  leader ties pay 1/N (rounded down to the cent); a player who withdraws before teeing off
+  resolves No (winner, round leader) or at fair value (finishing position, make cut, matchups).
+* **Player names differ from ESPN** (Matt / Matthew, Højgaard / Hojgaard, suffixes, initials):
+  use `pgasim.names.match` (docs/KNOWN_ISSUES.md #1).
 
 ## DataGolf (public pages only; never committed)
 
@@ -82,5 +116,13 @@ weekly on the always-on machine to build a private benchmark history.
 
 ## Open-Meteo (free)
 
-Historical and forecast hourly weather by coordinates (`archive-api.open-meteo.com`), verified
-reachable. Course coordinates still need geocoding (ESPN gives city / state).
+Historical hourly weather (`archive-api.open-meteo.com`) at each event's host course, 2016+.
+Course towns are geocoded with Open-Meteo's geocoding API (161 of 167 automatically, 6 by
+hand-entered coordinates in `pgasim/data/weather.py`). Output: `courses.parquet` and
+`weather_hourly.parquet` (501 events). Not used by any model yet.
+
+## Live recordings (user's machine only)
+
+`pgasim/live/recorder.py` writes ESPN scoreboards and leaderboards and Kalshi top-of-book and
+order books under `data/live/<espn event id>/` (git-ignored, ~20 MB per tournament day). Layout
+and frequencies: docs/LIVE.md.

@@ -94,3 +94,30 @@ overstates what to expect.
 * Real order placement (deliberately absent).
 * Head-to-head, 3-ball and top-N trading (the simulator can price them; no pre-registered rule).
 * Alerts by phone or email (terminal and UI only).
+
+## Data contract between the engine and the UI
+
+`ui/desk.html` reads two JSON shapes (both produced by `pgasim/live/engine.py`, `Engine.render`):
+
+**Live state** (`data/live/<id>/state.json`, copied to `ui/live_state.json`):
+
+```
+{ time, mode: "live", event: {id, name, season, rounds}, target_round (1-3 or null), final,
+  players: [ {id, name, alive, to_par, holes, thru, today, round, skill,
+              win, top10, make_cut,                # winner simulator
+              win_mkt, win_blend,                  # Kalshi de-vigged, blend (null if no quote)
+              rl_model, rl_market, rl_blend} ],    # round-leader of target_round (if any)
+  bankroll, winner_bankroll,
+  books: {R1|R2|R3|W: {start, cash, cost, yes: {ticker: n}, no: {ticker: n}, settled}},
+  settled: {book: {pnl, R, bankroll_after, fills}},
+  alerts: [ {time, book, text, status: open | filled N | expired} ],
+  tickers: {ticker: player_id}, names: {player_id: name},
+  history: [ {t, win: {player_id: p}} ] }
+```
+
+**Playback file** (`data/playback/<espn id>.json`, from `scripts/build_playback.py`):
+`{id, name, season, code, cols, tickers, names, frames, alerts, history}` where each frame is
+`{t, r, f, p, bank, wbank, books, settled}` and `p` is the top 30 alive players as arrays in the
+order of `cols` (the same fields as `players` above). `data/playback/index.json` lists the events
+with their settled books. The UI converts a live state into a one-frame playback file
+(`fromLiveState` in `ui/desk.html`), so both render through the same code.

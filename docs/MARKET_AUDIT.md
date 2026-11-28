@@ -1,6 +1,8 @@
 # Phase 0: Kalshi PGA Tour market audit
 
-Data as of 2026-11-28. Reproduce with `python -m scripts.audit_markets` after the fetch / build steps
+Data as of 2026-11-28 (numbers re-run on 2026-11-28 after the snapshot fixes; the first version
+of this audit reported the market 18-19 % ahead of B0, which came from snapshots with a NaN bug
+that inflated B0's loss). Reproduce with `python -m scripts.audit_markets` after the fetch / build steps
 in `docs/DATA.md` (raw tables in `data/processed/`). Prices are hourly candle closes of the yes
 bid / ask, carried forward over hours without a candle; one-sided placeholder quotes (no bid, ask
 above 5c) are dropped. Snapshots are causal: tied to ESPN's first tee time of each round.
@@ -8,14 +10,14 @@ above 5c) are dropped. Snapshots are causal: tied to ESPN's first tee time of ea
 ## Verdict: **GO for modelling**, with a clear bar to beat and no free edge
 
 * **Liquidity is not the constraint it was in F1.** 2026 winner markets traded a median
-  **$4.5M per event** (52M contracts) and **$245M over 43 events**; majors $14-41M. Top-N and
+  **$4.5M per event** (50M contracts) and **$248M over 45 events**; majors $14-41M. Top-N and
   make-cut markets are much thinner (about 1M contracts per event in total).
-* **The winner book is tight and close to fair** in 2026 (sum of mids 1.02-1.05 during play,
+* **The winner book is tight and close to fair** in 2026 (sum of mids 1.04-1.05 during play,
   1c spreads above 1c), so there is no free overround to harvest. 2025 was much looser
-  (sum of mids 1.24-1.31, i.e. overpriced longshots).
-* **The market is good:** its time-averaged winner log loss is **18-19 % below the naive
-  leaderboard baseline B0** (2.64 vs 3.25 over 72 events; market better in 78 % of events,
-  bootstrap CI of the gap 0.40-0.80 nats). This is the bar for the model.
+  (sum of mids 1.27-1.33, i.e. overpriced longshots).
+* **The market is good:** its time-averaged winner log loss is **8-10 % below the naive
+  leaderboard baseline B0** (2.67 vs 2.95 over 73 events; market better in 64 % of events,
+  bootstrap CI of the gap 0.11-0.45 nats). This is the bar for the model.
 * **A favourite-longshot bias persists:** contracts priced under 0.5c win about half as often as
   priced; favourites priced 5-50 % win somewhat more often than priced. As in F1, a
   market-only "sharpened" signal is the first placebo any model must beat.
@@ -44,9 +46,9 @@ the market-only sharpened placebo on log loss, stop.
 | Round top 5 / 10 / 20, top 40, winning score, playoff, cut line, margin, 5-balls | small | | < 2M each | 2026 |
 
 Contract counts are not dollars: winner and leader markets trade mostly penny longshots. Dollar
-volume is measured only for the winner series so far (section 2). Top-N, make-cut and
-head-to-head candles are fetched; round-leader and other candles are not fetched yet (round 1
-leader, at 346M contracts, is worth auditing next).
+volume is measured only for the winner series (section 2). Candles are fetched for winner,
+top-N, make-cut, head-to-head and round-leader markets (non-winner kinds only where more than 100
+contracts traded); round-leader markets are analysed in docs/MODEL.md 3c.
 
 Kalshi golf was thin until the 3M Open in July 2025 (under 5M contracts per event before,
 30-50M after). **Usable market history is therefore about 15 months: late 2025 plus 2026.**
@@ -55,13 +57,13 @@ Kalshi golf was thin until the 3M Open in July 2025 (under 5M contracts per even
 
 | Season | Events | Median contracts | Median $ volume | Total $ volume |
 |---|---|---|---|---|
-| 2025 | 36 | 2.6M | $0.30M | $72M |
-| 2026 | 43 | 52M | $4.5M | $245M |
+| 2025 | 37 | 2.6M | $0.28M | $84M |
+| 2026 | 45 | 50M | $4.5M | $248M |
 
 Largest: Masters 2026 $41M, Masters 2025 $18M, U.S. Open 2026 $18M, PGA Championship 2026 $14M,
 Travelers 2026 $13M. Dollar volume = sum over hourly candles of contracts x mean trade price.
 
-Where the dollars trade (both seasons): 53 % at prices of 30c and above, 25 % at 10-30c, 15 % at
+Where the dollars trade (both seasons): 52 % at prices of 30c and above, 26 % at 10-30c, 15 % at
 3-10c, 7 % below 3c. By phase: **49 % in round 4**, 21 % round 3, 12 % round 2, 9 % round 1,
 9 % before the event.
 
@@ -71,12 +73,12 @@ Median over event-hours of the sum across players of bid / mid / ask (a fair boo
 
 | Season | Phase | Sum of bids | Sum of mids | Sum of asks |
 |---|---|---|---|---|
-| 2025 | R1-R4 | 0.65-0.89 | 1.24-1.31 | 1.71-1.86 |
-| 2026 | pre-event | 0.76 | 1.09 | 1.46 |
-| 2026 | R1 / R2 / R3 / R4 | 0.85 / 0.89 / 0.94 / 0.96 | 1.02 / 1.03 / 1.04 / 1.05 | 1.13 / 1.13 / 1.12 / 1.12 |
+| 2025 | R1-R4 | 0.68-0.91 | 1.27-1.33 | 1.74-1.91 |
+| 2026 | pre-event | 0.77 | 1.11 | 1.51 |
+| 2026 | R1 / R2 / R3 / R4 | 0.88 / 0.91 / 0.95 / 0.97 | 1.04 / 1.04 / 1.05 / 1.05 | 1.15 / 1.15 / 1.12 / 1.13 |
 
 Median spread in 2026: 0.2c below 1c (0.1c ticks below 10c since the 2026 tick change), 1c in
-every other band (2025: 1-2c, 5c above 30c). Fees: winner and majors series are
+every other band (2025: 1-2c, 7c above 30c). Fees: winner and majors series are
 `quadratic_with_maker_fees`, all others plain `quadratic`.
 
 ## 4. How good is the market
@@ -85,11 +87,11 @@ Winner log loss (p floored at 1e-4) at causal snapshots, power de-vig of mids:
 
 | Snapshot | Market (power) | Market (linear) | Uniform | Events | Median p(winner) |
 |---|---|---|---|---|---|
-| 1 h before R1 | 3.94 | 3.94 | 4.56 | 76 | 1.7 % |
-| 1 h before R2 | 3.30 | 3.31 | 4.56 | 75 | 4.5 % |
-| 1 h before R3 | 2.51 | 2.54 | 4.34 | 75 | 9.6 % |
-| 1 h before R4 | 1.76 | 1.82 | 4.24 | 77 | 18.8 % |
-| R4 + 4 h | 1.55 | 1.63 | 4.25 | 77 | 25 % |
+| 1 h before R1 | 4.00 | 3.99 | 4.58 | 78 | 1.5 % |
+| 1 h before R2 | 3.32 | 3.34 | 4.58 | 77 | 4.5 % |
+| 1 h before R3 | 2.53 | 2.57 | 4.36 | 77 | 9.5 % |
+| 1 h before R4 | 1.78 | 1.84 | 4.26 | 79 | 18.6 % |
+| R4 + 4 h | 1.56 | 1.64 | 4.25 | 80 | 24 % |
 
 Power de-vig beats linear late in the event, when the longshot overround matters most.
 
@@ -97,26 +99,26 @@ Calibration (power de-vigged mids, all snapshots pooled):
 
 | Price band | Snapshots | Mean price | Win rate | Wins |
 |---|---|---|---|---|
-| < 0.5 % | 24,548 | 0.23 % | 0.10 % | 25 |
-| 0.5-1 % | 2,575 | 0.72 % | 0.97 % | 25 |
-| 1-2 % | 2,605 | 1.4 % | 1.3 % | 34 |
-| 2-5 % | 1,944 | 3.1 % | 2.9 % | 57 |
-| 5-10 % | 657 | 6.9 % | 9.0 % | 59 |
-| 10-20 % | 390 | 13.5 % | 15.9 % | 62 |
-| 20-50 % | 245 | 30 % | 31 % | 76 |
-| > 50 % | 57 | 68 % | 74 % | 42 |
+| < 0.5 % | 25,865 | 0.22 % | 0.10 % | 26 |
+| 0.5-1 % | 2,729 | 0.72 % | 0.95 % | 26 |
+| 1-2 % | 2,671 | 1.4 % | 1.4 % | 36 |
+| 2-5 % | 1,996 | 3.1 % | 3.1 % | 62 |
+| 5-10 % | 662 | 6.9 % | 8.5 % | 56 |
+| 10-20 % | 403 | 13.4 % | 16.6 % | 67 |
+| 20-50 % | 259 | 30 % | 29 % | 75 |
+| > 50 % | 58 | 68 % | 74 % | 43 |
 
 **Market vs B0 on hourly snapshots** (B0 = leaderboard logit on strokes behind / sqrt(holes
 left), fitted on 2016-2023 only; time-averaged winner log loss, each event equal):
 
 | Season | Events | B0 | Market | Market vs B0 |
 |---|---|---|---|---|
-| 2025 | 33 | 3.23 | 2.66 | -18 % |
-| 2026 | 39 | 3.26 | 2.64 | -19 % |
+| 2025 | 34 | 2.93 | 2.68 | -8.5 % |
+| 2026 | 39 | 2.96 | 2.66 | -10.2 % |
 
-For scale: on 2016-2023 B0 scores 2.98 and on 2024-2026 3.19 over all events (uniform 4.5).
-In F1 the model was -32 % against its best naive baseline; here the market itself is -19 %
-against B0, so the skill information the market adds is large.
+For scale: B0 scores 2.98 on 2016-2023 and 2.95 on 2024-2026 over all events (uniform 4.5). In
+F1 the model was -32 % against its best naive baseline; here the market is -8 to -10 % against
+B0. Golf has far more noise per event than F1, so naive baselines are relatively stronger.
 
 ## 5. Cross-market consistency
 
@@ -161,14 +163,15 @@ question; hourly weather for every event since 2016 is in `data/processed/weathe
 
 ## 7. Implications for the plan
 
-0. **Market-only sharpened placebo:** power de-vig then p^k, k fitted on 2025 (k = 1.13); on
-   2026 it scores 2.624 vs 2.635 for the plain market (gain 0.011, CI -0.02 to +0.04): the
-   favourite-longshot bias is visible in calibration but worth little in log loss. **The model
-   must beat ~2.62 on 2026.**
+0. **Market-only sharpened placebo:** power de-vig then p^k, k fitted on 2025 (k = 1.11 in the
+   current run, 1.13 when first registered); on 2026 it scores 2.650 vs 2.659 for the plain market
+   (`python -m scripts.compare_market v2`): the favourite-longshot bias is visible in calibration
+   but worth little in log loss. **The model must beat ~2.65 on 2026.**
 1. **Test set:** effectively August 2025 - November 2026 (~55 liquid events), split within it
    for anything fitted on market prices. Model-only work uses ESPN 2010-2024.
-2. **Benchmarks, in order:** B0 (3.25) < B1 pre-tournament skill < market (2.64) < market-only
-   sharpened (2.62) < model.
+2. **Benchmarks on 2026 (39 events):** B0 2.96, B1 pre-tournament skill only 4.03 (it ignores
+   the scores), market 2.66, sharpened market 2.65; the winner simulator v2 2.67 and the blend
+   2.59 (docs/MODEL.md 3b).
 3. **Most of the money is in round 4 and in contracts above 10c**, where the bias is
    favourites being *under*-priced; the longshot side is overpriced but thin in dollars.
 4. **Top-N markets pay ties in full** ("top 10 including ties", no dead-heat reduction), so a fair

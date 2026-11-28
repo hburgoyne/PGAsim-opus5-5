@@ -3,6 +3,20 @@
 Each entry is written down **before** the test data is looked at. Results are appended below the
 entry and the entry itself is never edited afterwards (git history is the record).
 
+## Summary (status 2026-11-28)
+
+| Id | Hypothesis | Data | Result |
+|---|---|---|---|
+| H1 | Top-5 / top-10 books under-priced before R1 (buy every contract at the ask) | 10 discovery + 33 test tournaments, 2026 | **Failed** (-34 % / -26 % on test) |
+| H1b | H1 rule, forward | events after 2026-11-28 | pending (needs live recordings) |
+| H2 | Trade round-leader markets with the model blend | fit Jan-Jun 2026, test Jul-Nov 2026 (45 event-rounds) | **Failed narrowly** (+1.4 % per round at $1k, CI -1.2 .. +4.1 %) |
+| H2b | H2 rules, forward, on live recordings | from 2026-12-01, evaluated after 60 event-rounds | pending |
+| H3 / H3b | Trade winner markets with the blend; hold vs take profit | fit 2025, test 2026 (39 events) | **Failed** (+1.7 % / +1.4 % per event, CIs include 0) |
+
+Fixed values the live engine uses from these registrations: round-leader blend weight 0.623 and
+sharpening 1.21 (H2); winner blend weight 0.698 and sharpening 1.133 (H3); edge 1c after fees,
+0.25 Kelly, 50 % max deployed, next-hour fills capped at 25 % of volume.
+
 ## H1: Top-N books are under-priced before round 1 (registered 2026-11-28)
 
 **Discovery** (phase-0 audit, 10 tournaments whose top-N candles were fetched first:

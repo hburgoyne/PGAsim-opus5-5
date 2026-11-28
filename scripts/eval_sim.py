@@ -1,7 +1,12 @@
-"""Score B0, B1 (pre-tournament skill only) and the v0 simulator on the hourly snapshots.
+"""Score B0, B1 (pre-tournament skill only) and the winner simulator on the hourly snapshots.
 
 usage: python -m scripts.eval_sim [first_season] [last_season]
-Writes data/processed/sim_v0_probs.parquet (win probability per snapshot row for each model).
+Writes data/processed/sim_<SIM_TAG>_probs_<first>_<last>.parquet (win probability per snapshot
+row for each model). Defaults are the current (v2) settings; environment variables override them
+for experiments: SIM_TAG (output name, default v2), SIM_LAMBDA (weight of this week's play in
+skill, 1.0), SIM_VAR (skill posterior variance scale, 1.0), SIM_WAVE_SD (shared wave shock, 0 =
+off), SIM_DELTA_K (shrinkage of today's observed conditions in holes, 150; 0 = off).
+Uses data/processed/ratings_rounds.parquet as the pre-event ratings.
 """
 from __future__ import annotations
 
@@ -21,9 +26,9 @@ BETA, C0 = 3.384, 4.4
 N_SIMS = 2000
 LAMBDA = float(os.environ.get("SIM_LAMBDA", "1.0"))     # weight of this event's play in skill
 VAR_SCALE = float(os.environ.get("SIM_VAR", "1.0"))     # scale of skill posterior variance
-TAG = os.environ.get("SIM_TAG", "v0")
+TAG = os.environ.get("SIM_TAG", "v2")
 WAVE_SD = float(os.environ.get("SIM_WAVE_SD", "0"))      # shared shock per (round, wave)
-DELTA_K = float(os.environ.get("SIM_DELTA_K", "0"))      # shrinkage (holes) of today's conditions; 0 = off
+DELTA_K = float(os.environ.get("SIM_DELTA_K", "150"))    # shrinkage (holes) of today's conditions; 0 = off
 
 
 def wave_table(rounds: pd.DataFrame) -> pd.DataFrame:

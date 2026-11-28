@@ -2,7 +2,9 @@
 
 Starting document for this repo. It explains what was built and learned in the sister F1 project
 (`hburgoyne/f1sim-opus5-5`, see its `docs/CONCLUSIONS.md`) and how to apply it to PGA Tour golf.
-Nothing here is implemented yet.
+Sections 1-4 are the original plan (2026-11-28, before any code); section 5 records the user's
+decisions, section 6 corrections found in review, and the phase table in section 4 has the status
+of each phase. For the current state start with `README.md` and `CLAUDE.md`.
 
 ---
 
@@ -206,13 +208,13 @@ repo) almost unchanged:
 
 ## 4. Suggested phases, each ending in a decision
 
-| Phase | Work | Decision at the end |
-|---|---|---|
-| **0. Market audit** (1 session) | Fetch all Kalshi golf series history: events, candle coverage, spreads, overround, volume by price band and by tournament day; check top-N/H2H depth; pricing consistency across market types; data-source access (ESPN, PGA Tour, DataGolf, weather). | Is there enough liquidity and history? Any obvious cross-market inconsistencies? Subscribe to DataGolf or not? **Go / no-go.** |
-| **1. Data + baselines** | Historical rounds/holes, tee times, weather; causal snapshot builder; B0, B1, market baseline. | Agree the accuracy metric and targets. |
-| **2. Model** | Skill prior, hole simulator, waves, cut, playoff, stacking; review rounds. | Beats the market baseline on log loss on dev? If not, stop or change approach. |
-| **3. Strategy** | Port the F1 backtester; pre-registered rounds; placebos; cross-market consistency strategy. | Agree trading metric and target; pass the gates or stop. |
-| **4. UI + live** | Leaderboard UI, live engine, recorders, buy/sell alerts, paper-trading ledger. | Paper-trade N live events before any real money. |
+| Phase | Work | Decision at the end | Status (2026-11-28) |
+|---|---|---|---|
+| **0. Market audit** (1 session) | Fetch all Kalshi golf series history: events, candle coverage, spreads, overround, volume by price band and by tournament day; check top-N/H2H depth; pricing consistency across market types; data-source access (ESPN, PGA Tour, DataGolf, weather). | Is there enough liquidity and history? Any obvious cross-market inconsistencies? Subscribe to DataGolf or not? **Go / no-go.** | **Done: go** (docs/MARKET_AUDIT.md). No DataGolf subscription. The one cross-market lead (H1) failed out of sample. |
+| **1. Data + baselines** | Historical rounds/holes, tee times, weather; causal snapshot builder; B0, B1, market baseline. | Agree the accuracy metric and targets. | **Done.** ESPN all four tours, OWGR, weather, hourly causal snapshots, B0 / B1, market and sharpened-market baselines (docs/DATA.md, docs/ARCHITECTURE.md). |
+| **2. Model** | Skill prior, hole simulator, waves, cut, playoff, stacking; review rounds. | Beats the market baseline on log loss on dev? If not, stop or change approach. | **Done (v2).** Winner simulator about level with Kalshi (blend +0.07 nats, not significant vs placebo); round-leader blend beats the sharpened market out of sample (docs/MODEL.md). No independent review rounds yet. |
+| **3. Strategy** | Port the F1 backtester; pre-registered rounds; placebos; cross-market consistency strategy. | Agree trading metric and target; pass the gates or stop. | **Done: no pass.** H2 round leaders +1.4-1.9 % per round, CI includes 0; H3/H3b winner failed (docs/PREREGISTRATION.md). Forward test H2b registered. |
+| **4. UI + live** | Leaderboard UI, live engine, recorders, buy/sell alerts, paper-trading ledger. | Paper-trade N live events before any real money. | **Built, not yet run live** (docs/LIVE.md). First live event: Hero World Challenge, 2026-12-03. |
 
 ## 5. Decisions (2026-11-28)
 1. **DataGolf:** no paid API for now ($30/month). Use only what its public pages embed without a

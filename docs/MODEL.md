@@ -6,8 +6,13 @@ round simulator for round-leader markets. Reproduce:
 ```bash
 python -m scripts.tune_skill                 # optional: retune rating parameters on 2012-2020
 python -m scripts.build_snapshots            # hourly causal player states (2016+)
-SIM_TAG=v1 python -m scripts.eval_sim 2016 2026
+python -m scripts.eval_sim 2016 2026         # current (v2) settings are the defaults
+python -m scripts.compare_market v2          # needs market_panel_1h from scripts.audit_markets
 ```
+
+The full rebuild order, including the ratings table, is in docs/ARCHITECTURE.md. Sections 1-3
+describe how the model was built up (v0 -> v1 -> v2); the tables in section 3 for v0/v1 are
+historical and are not what the current code produces.
 
 ## 1. Skill ratings (`pgasim/models/skill.py`)
 
@@ -17,15 +22,21 @@ plus the players' **pre-event** ratings; the round's strokes gained are then add
 player's history. A player's rating is an exponentially time-decayed mean of his strokes gained,
 shrunk to a prior, with the effective sample capped.
 
+Current parameters (`SkillParams` defaults, v2; tuned on 2012-2020 by squared error of PGA Tour
+next-round strokes gained, with ratings built from all four tours):
+
 | Parameter | Value | Meaning |
 |---|---|---|
-| `tau_days` | 590 | e-folding time of old rounds |
-| `k0` | 3.5 | prior strength in rounds |
-| `prior_new` | -1.18 | prior for a player with no history (debutants are weak) |
-| `weight_cap` | 41.7 | effective rounds are capped here (keeps ratings responsive) |
+| `tau_days` | 417 | e-folding time of old rounds |
+| `k0` | 1.03 | prior strength in rounds |
+| `weight_cap` | 46.8 | effective rounds are capped here (keeps ratings responsive) |
+| `prior_by_tour` | PGA -1.96, DP World -1.38, Korn Ferry -1.13, LIV 0.00 | prior for a player with no history, by the tour of his first round |
+| `owgr_a`, `owgr_b` | -0.339, 0.227 | prior = a + b x log(OWGR points avg + 0.02) where the player has an OWGR record |
+| `prior_new` | -1.18 | fallback prior when nothing else applies |
+| `sd_round` | 2.8 | round-to-round SD used by the simulators |
 
-Tuned on 2012-2020 by squared error of next-round strokes gained. Out of sample (2021-2024):
-RMSE 2.826 strokes against a raw SD of 2.97. A player-specific variance is **not** used: the
+Out of sample (PGA Tour rounds 2021-2024): RMSE **2.804** strokes against a raw SD of 2.97
+(v1, PGA Tour only, flat prior: 2.826; parameters then were tau 590, k0 3.5, prior -1.18, cap 41.7). A player-specific variance is **not** used: the
 residual SD of a player in one season barely predicts the next (correlation 0.03).
 
 **v2 additions (all tours + world ranking):**
@@ -136,20 +147,22 @@ Neither check is proof. The clean test is forward: live recordings of ESPN and K
 
 ## 3b. v2 results (all-tour + OWGR ratings, today's conditions)
 
-`SIM_TAG=v2 SIM_DELTA_K=150 python -m scripts.eval_sim 2016 2026`, then
-`python -m scripts.compare_market v2` (blend weight and sharpening fitted on 2025, 2026 scored
-once):
+`python -m scripts.eval_sim 2016 2026`, then `python -m scripts.compare_market v2` (blend
+weight and sharpening fitted on 2025, 2026 scored once). Numbers below are from the latest run
+(2026-11-28, after the market panel was regenerated with the completed winner candles; the first
+run gave w = 0.698, k = 1.133, which H3 uses, and 2026 blend 2.579 vs market 2.649):
 
-| | 2016-2023 (356) | 2024-2026 (131) | Kalshi 2025 (33) | Kalshi 2026 (39) |
+| | 2016-2023 (356) | 2024-2026 (131) | Kalshi 2025 (34) | Kalshi 2026 (39) |
 |---|---|---|---|---|
+| B0 leaderboard | 2.983 | 2.947 | 2.930 | 2.960 |
 | B1 pre-tournament only | 3.858 | 4.027 | | |
-| Simulator v1 | | 2.763 | 2.555 | 2.661 |
-| Simulator v2 | 2.639 | **2.690** | 2.543 | 2.666 |
-| Market / sharpened | | | 2.655 / 2.641 | 2.649 / 2.637 |
-| Blend v2 (w = 0.70) | | | 2.435 | **2.579** |
+| Simulator v1 (historical) | | 2.763 | 2.555 | 2.661 |
+| Simulator v2 | 2.639 | **2.690** | 2.555 | 2.666 |
+| Market / sharpened (k = 1.11) | | | 2.682 / 2.671 | 2.659 / 2.650 |
+| Blend v2 (w = 0.71) | | | 2.464 | **2.590** |
 
-v2 blend vs market on 2026: +0.070 (CI +0.019 .. +0.127); vs the sharpened market +0.058
-(CI -0.011 .. +0.136), still not significant against the placebo. The better ratings help most
+v2 blend vs market on 2026: +0.069 (CI +0.016 .. +0.128); vs the sharpened market +0.060
+(CI -0.009 .. +0.137), still not significant against the placebo. The better ratings help most
 for weak and new players and so move winner probabilities little. **The market keeps a ~0.15-nat
 edge before the event** (2026: 3.86 vs 4.02); our pre-tournament probabilities are well
 calibrated (best sharpening exponent 1.08, gain 0.0035), so the gap is information (likely
@@ -189,12 +202,16 @@ pre-registered strategy round.
 
 ## 4. Next steps
 
-1. **Phase 3 on round-leader markets: done, narrowly failed** (docs/PREREGISTRATION.md, H2).
-   Test half +1.4 % per event-round at $1,000 (CI -1.2 .. +4.1 %), +1.9 % at $10,000
-   (CI -0.5 .. +4.4 %); every market-only placebo negative. Next: the H2b forward test on live
-   recordings (needs the live recorder on the always-on machine), which also tests execution
-   against real order books at minute resolution.
-2. **Pre-tournament skill** is still where the market is ahead for winners (~0.15 nats): course
+1. **Phase 3: done.** Round-leader trading (H2) narrowly failed: test half +1.4 % per
+   event-round at $1,000 (CI -1.2 .. +4.1 %), +1.9 % at $10,000 (CI -0.5 .. +4.4 %); every
+   market-only placebo negative. Winner trading (H3 / H3b) failed; taking profit early did not
+   help. The live engine's replay of 2026 agrees (round leaders, test half: +1.9 % per round,
+   CI -0.8 .. +4.7 %, 50 event-rounds). Season bankroll simulation: `scripts/season_montecarlo.py`.
+2. **Phase 4: live desk built** (docs/LIVE.md). Next: the H2b forward test on live recordings,
+   from the Hero World Challenge (2026-12-03), with real hole timing and order books.
+3. **Re-run the market comparisons and H2/H3 with `pgasim/names.py` matching**
+   (docs/KNOWN_ISSUES.md #1).
+4. **Pre-tournament skill** is still where the market is ahead for winners (~0.15 nats): course
    history and fit, form, and the information that strokes-gained categories carry.
-3. Price top-N / make-cut / head-to-heads / 3-balls with the hole simulator and compare with
+5. Price top-N / make-cut / head-to-heads / 3-balls with the hole simulator and compare with
    those books (the same machinery as round leaders).
