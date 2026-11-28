@@ -47,9 +47,10 @@ def fit_tables(h: pd.DataFrame) -> HoleTables:
         rel = d.rel.clip(-2, 3).astype(int) + 2
         tab = np.zeros((len(BINS) + 1, 6))
         np.add.at(tab, (b, rel), 1)
-        # each bin is placed at its realised mean score, not its mean predicted m: m is built from
-        # a noisy field mean, so indexing by m attenuates skill gaps (~85 % transmitted); indexed
-        # by the realised mean, E[score | m] = m and a rating gap is passed on in full
+        # each bin is placed at its realised mean score, not its mean predicted m: the leave-one-out
+        # field mean in m is noisy (realised scores move only ~0.8 per unit of it), so bins indexed
+        # by predicted m under-passed a skill gap (~0.85 per stroke); at the realised mean,
+        # E[score | m] = m and a rating gap is passed on in full
         clipped = d.rel.clip(-2, 3)
         cen = np.array([clipped[b == k].mean() if (b == k).sum() else np.nan for k in range(len(BINS) + 1)])
         ok = tab.sum(1) >= 200

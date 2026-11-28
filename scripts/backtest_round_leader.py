@@ -28,9 +28,17 @@ def signals(d: pd.DataFrame, w_blend: float = W_BLEND, k_sharp: float = K_SHARP)
         return q / pd.Series(q).groupby(key).transform("sum").replace(0, np.nan).values
 
     d = d.sort_values(["event_id", "target", "player_id", "time"]).copy()
-    g = d.groupby(["event_id", "target", "player_id"])
-    stale = g.p.shift(1).where(g.time.diff() == pd.Timedelta(hours=1))
-    # no stale value -> no stale signal at that snapshot (was: fell back to the fresh simulator)
+    # stale simulator = the latest snapshot at or before t - 1 h. Before the round nothing has been
+    # played, so the hour-old simulator equals the fresh one (pre_round). Otherwise, with no
+    # snapshot an hour or more earlier, there is no stale signal (was: the fresh simulator).
+    prev = d[["event_id", "target", "player_id", "time", "p"]].rename(columns={"p": "p_stale"})
+    prev["time"] = prev.time + pd.Timedelta(hours=1)
+    d = pd.merge_asof(d.sort_values("time"), prev.sort_values("time"), on="time",
+                      by=["event_id", "target", "player_id"], direction="backward")
+    d = d.sort_values(["event_id", "target", "player_id", "time"]).reset_index(drop=True)
+    stale = d.p_stale.copy()
+    if "pre_round" in d:
+        stale = stale.where(~d.pre_round.astype(bool), d.p)
     stale_ok = stale.notna().groupby([d.event_id.values, d.target.values, d.time.values]).transform("all").values
     lm, ls = np.log(np.maximum(d.mkt, 1e-9)), np.log(np.maximum(d.p, 1e-9))
     key = [d.event_id.values, d.target.values, d.time.values]
@@ -52,6 +60,9 @@ def run_round(x: pd.DataFrame, c: pd.DataFrame, sig: str, bankroll: float,
     cc = c[c.ticker.isin(tick)].sort_values("time")
     by_t = {t: g for t, g in cc.groupby("time")}
     times = sorted(x.time.unique())
+    if skip_done and "round_done" not in x:
+        raise ValueError("round_done column missing: re-run eval_round_leader and compare_round_leader")
+    used = {}                                      # (candle time, ticker) -> contracts filled
     for t in times:
         s = x[(x.time == t) & x.ticker.notna()]
         # never decide once the estimated state says the round is over (the estimate can run
@@ -71,9 +82,9 @@ def run_round(x: pd.DataFrame, c: pd.DataFrame, sig: str, bankroll: float,
         mk = s.ticker.to_numpy()
         # first candle whose whole hour lies after t (candle time = end of its hour), so the
         # off-hour pre-round decision (tee time - 1 h) can fill too
-        nxt = by_t.get((t + pd.Timedelta(hours=1)).ceil("h"))
+        t_fill = (t + pd.Timedelta(hours=1)).ceil("h")
+        nxt = by_t.get(t_fill)
         nxt = nxt.set_index("ticker") if nxt is not None else None
-        used = {}                                  # contracts filled per market this hour
 
         def fill(m, side, action, n, price):
             """Next-hour fill rule; returns contracts filled. At most FILL_SHARE of the hour's
@@ -88,10 +99,10 @@ def run_round(x: pd.DataFrame, c: pd.DataFrame, sig: str, bankroll: float,
                 ok = (r.bid_high >= 1 - price) if action == "buy" else (r.ask_low <= 1 - price)
             if not ok or not np.isfinite(vol):
                 return 0
-            k = int(min(n, math.floor(FILL_SHARE * vol) - used.get(m, 0)))
+            k = int(min(n, math.floor(FILL_SHARE * vol) - used.get((t_fill, m), 0)))
             if k <= 0:
                 return 0
-            used[m] = used.get(m, 0) + k
+            used[(t_fill, m)] = used.get((t_fill, m), 0) + k
             book.trade(t, m, side, action, k, price)
             return k
 

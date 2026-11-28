@@ -279,15 +279,17 @@ class Engine:
         self.s.alerts.append(dict(time=str(t), book=key, text=label, status="open"))
 
     def _fill_orders(self, t):
-        keep = []
+        keep, used = [], {}
         for o in self.s.orders:
-            avail = self.feed.fillable(o.ticker, o.side, o.action, o.price, o.t, t)
+            # orders on the same market draw on the same trades (as the backtest's volume budget)
+            avail = self.feed.fillable(o.ticker, o.side, o.action, o.price, o.t, t) - used.get(o.ticker, 0)
             book = self.s.books.get(o.book)
             if avail > 0 and book is not None:
                 n = min(o.n, avail)
                 if o.action == "sell":
                     n = min(n, (book.yes if o.side == "yes" else book.no).get(o.ticker, 0))
                 book.trade(t, o.ticker, o.side, o.action, n, o.price)
+                used[o.ticker] = used.get(o.ticker, 0) + n
                 self._mark(o, f"filled {n}")
             elif t - o.t >= ORDER_TTL:
                 self._mark(o, "expired")

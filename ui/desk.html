@@ -178,7 +178,7 @@ async function getJSON(url) { const r = await fetch(url, {cache: "no-store"}); i
 function fromLiveState(st) {
   const rows = st.players.filter(p => p.alive).slice(0, 30).map(p => COLS.map(c => p[c] ?? null));
   return { id: st.event.id, name: st.event.name, live: true, tickers: st.tickers || {}, names: st.names || {},
-    frames: [{ t: st.time, r: st.target_round, f: st.final, p: rows, bank: st.bankroll, wbank: st.winner_bankroll, books: st.books, settled: st.settled }],
+    frames: [{ t: st.time, dt: st.data_time, r: st.target_round, f: st.final, p: rows, bank: st.bankroll, wbank: st.winner_bankroll, books: st.books, settled: st.settled }],
     alerts: st.alerts || [], history: (st.history || []).map(h => ({ time: h.t || h.time, win: h.win })) };
 }
 
@@ -219,7 +219,8 @@ function render() {
   $("ev-name").textContent = S.ev.name;
   $("mode").textContent = S.mode === "live" ? "Live" : S.mode === "file" ? "Saved state" : "Playback";
   $("mode").className = "mode" + (S.mode === "live" ? " live" : "");
-  const liveAge = S.mode === "live" ? Date.now() - new Date(f.t) : 0;
+  // staleness of the data itself (newest recording), not just of the engine's clock
+  const liveAge = S.mode === "live" ? Date.now() - new Date(f.dt || f.t) : 0;
   $("ev-sub").textContent = S.mode === "live" ?
     (liveAge > LIVE_STALE_MS || S.liveFail ? `STALE: last update ${Math.round(liveAge / 60e3)} min ago` +
       (S.liveFail ? ` · ${S.liveFail} failed polls` : "") + " · paper trading only" : "Paper trading only · updates every minute") :

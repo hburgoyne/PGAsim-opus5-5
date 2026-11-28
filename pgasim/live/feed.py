@@ -152,7 +152,7 @@ class HistoricalFeed:
         # round leaders: dead heat 1/N from ESPN cumulative scores
         h = self.ed.holes.assign(rel=self.ed.holes.strokes - self.ed.holes.par)
         cum = h.groupby(["player_id", "round"]).agg(rel=("rel", "sum"), n=("rel", "size"))
-        cum = cum[cum.n == 18].rel.unstack().cumsum(axis=1)
+        cum = cum[cum.n == 18].rel.unstack().cumsum(axis=1, skipna=False)
         for r in (1, 2, 3):
             if r not in cum:
                 continue

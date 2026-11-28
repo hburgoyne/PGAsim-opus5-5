@@ -48,7 +48,7 @@ def main(bankroll: float) -> None:
     for exit_rule in ("flip", "converge"):
         for sig in ("blend", "market", "sharpened", "stale_blend", "sim"):
             for eid, x in d.groupby("event_id"):
-                R, book = run_round(x, c, sig, bankroll, exit_rule)
+                R, book = run_round(x, c, sig, bankroll, exit_rule, skip_done=False)
                 L = pd.DataFrame(book.ledger, columns=["t", "m", "side", "action", "n", "price", "fee", "cash"])
                 rows.append(dict(exit=exit_rule, signal=sig, event_id=eid,
                                  half="test" if x.season.iloc[0] == 2026 else "fit", R=R,

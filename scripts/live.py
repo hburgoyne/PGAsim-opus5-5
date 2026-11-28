@@ -46,7 +46,6 @@ def engine_loop(event_dir: Path, every: int, stop: threading.Event) -> None:
     from pgasim.models.skill import current_ratings
     feed = LiveFeed(event_dir)
     eng = None
-    history = []
     while not stop.is_set():
         try:
             f = feed.frame()
@@ -68,10 +67,13 @@ def engine_loop(event_dir: Path, every: int, stop: threading.Event) -> None:
                         return
                 eng = e_
             st = eng.step(f)
-            history.append(dict(t=st["time"], win={p["id"]: p["win_blend"] or p["win"]
-                                                   for p in st["players"][:15]}))
-            st["history"] = history[-600:]
+            # the engine's own history survives a restart (restore), a local list would not
+            st["history"] = [dict(t=h["time"], win=h["win"]) for h in eng.s.history[-600:]]
             st["mode"] = "live"
+            # age of the newest recordings, so the desk can flag a stalled recorder (st.time is
+            # just the engine's clock)
+            last = [feed._files(k)[-1] for k in ("scoreboard", "kalshi") if feed._files(k)]
+            st["data_time"] = str(min(feed._stamp(x) for x in last)) if last else None
             tmp = event_dir / "state.json.tmp"
             tmp.write_text(json.dumps(st, separators=(",", ":")))
             tmp.replace(event_dir / "state.json")

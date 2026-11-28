@@ -54,13 +54,14 @@ class Recorder:
         """The event in progress, else the next scheduled one (main field first as listed)."""
         d = self.espn.get("scoreboard") or {}
         evs = d.get("events", [])
+        # the event being recorded first: in progress, or finished but not yet settled by Kalshi
+        # (settlement of the paper books needs the results, which can lag ESPN's "final"), even
+        # while an opposite-field event is still "in"
+        for e in evs:
+            if str(e["id"]) == self.cur and (e["status"]["type"].get("state") == "in" or not self.resolved):
+                return e
         for e in evs:
             if e["status"]["type"].get("state") == "in":
-                return e
-        # keep recording a finished event until Kalshi has posted every result (settlement of
-        # the paper books needs them; results can lag ESPN's "final")
-        for e in evs:
-            if str(e["id"]) == self.cur and not self.resolved:
                 return e
         for e in evs:
             if e["status"]["type"].get("state") == "pre":
