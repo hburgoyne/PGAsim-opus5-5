@@ -214,8 +214,32 @@ repo) almost unchanged:
 | **3. Strategy** | Port the F1 backtester; pre-registered rounds; placebos; cross-market consistency strategy. | Agree trading metric and target; pass the gates or stop. |
 | **4. UI + live** | Leaderboard UI, live engine, recorders, buy/sell alerts, paper-trading ledger. | Paper-trade N live events before any real money. |
 
-## 5. Open questions for the user
-1. Subscribe to DataGolf (best data and benchmark, but a cost and possibly redistribution limits)?
-2. PGA Tour only, or also DP World Tour / LIV (Kalshi lists both)?
-3. Which machine runs the live engine during events?
-4. Which market types matter most to you: outright winner only, or top-N / head-to-head too?
+## 5. Decisions (2026-11-28)
+1. **DataGolf:** no paid API for now ($30/month). Use only what its public pages embed without a
+   login (current-week pre-tournament predictions and skill ratings), snapshotted weekly by
+   `scripts/snapshot_datagolf.py` into the git-ignored `data/raw/datagolf/`. DataGolf's terms allow
+   personal, non-commercial use and forbid redistribution, and this repository is public, so that
+   data is never committed. Its history (rounds, archived predictions, odds) is behind the paywall
+   and is not scraped. Revisit the subscription if the model gets to the stage where DataGolf's
+   archived predictions are needed as a benchmark.
+2. **Main data source: ESPN** (hole-by-hole for every player since at least 2010, tee times,
+   statuses, courses). Weather from Open-Meteo, prices from Kalshi. See `docs/DATA.md`.
+3. **PGA Tour only.**
+4. **Machines:** all building, backtesting, looping and the historical (replay) UI on the cloud
+   session; live runs and recorders on the user's local machine.
+5. **Markets:** all PGA Tour market types (winner, top-N, make cut, matchups, round leaders, ...).
+
+## 6. Corrections to this brief found in review
+* **Probability floor:** 1e-3 is too high with ~150 players (it injects ~0.15 of mass before
+  renormalising). Use 1e-4.
+* **Dev/test split for the market:** Kalshi golf only starts in 2025 and is thin until July 2025, so
+  anything fitted on market prices (sharpening, de-vig exponent, trading rules) has to be split
+  *within* the Kalshi seasons, not against pre-Kalshi "dev" seasons. Model-only work (skill prior,
+  simulator) still uses 2010-2024 as dev.
+* **ESPN has no per-hole timestamps**, only round tee times. Time-based snapshots of historical
+  events need estimated hole completion times (tee time + pace), which is a causality risk to
+  validate against live recordings. Start recording live events early.
+* **Cut rules vary** by event and season (36- or 54-hole cuts, no-cut events, majors); read them
+  per event, do not hard-code "top 65 and ties".
+* **The market may simply track DataGolf.** If so, the model has to beat DataGolf, not just the
+  market; add a DataGolf signal (from the weekly snapshots) as an extra placebo once available.

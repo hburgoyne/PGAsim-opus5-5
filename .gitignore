@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+# DataGolf content is personal-use only under its terms: never commit it.
+data/raw/datagolf/
+data/tmp/
+data/tmp_*.log
