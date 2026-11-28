@@ -30,17 +30,22 @@ the market-only sharpened placebo on log loss, stop.
 
 ## 1. Coverage
 
-| Market type | Series | Events | Markets | Contracts | First listed |
-|---|---|---|---|---|---|
-| Winner | 8 (`KXPGATOUR` + majors 2025) | 92 | 10,469 | 4,350M | 2025-02 |
-| Top 20 / 10 / 5 | 1 each | 45 | 5,348 each | 66M / 43M / 38M | 2026-01 |
-| Make cut | 2 | 38 | 4,907 | 17M | 2025-04 |
-| Head-to-head (round matchups) | 1 | 1,349 | 2,692 | ~6M | 2026-08 |
-| 3-balls | 1 | 1,942 | | | |
-| Top 40 | 1 | 4 | 569 | 1.5M | 2026-04 |
+| Market type | Events | Markets | Contracts | First listed |
+|---|---|---|---|---|
+| Winner (`KXPGATOUR` + 2025 majors series) | 92 | 10,469 | 4,347M | 2025-02 |
+| Round 1 / 2 / 3 leader | 42 / 39 / 39 | ~4,700 each | 346M / 89M / 51M | 2026-02 |
+| Top 20 / 10 / 5 | 45 each | 5,348 each | 66M / 43M / 38M | 2026-01 |
+| Head-to-head (single-round matchups) | 1,348 | 2,696 | 25M | 2026-02 |
+| Golfer round score (over/under) | 76 | 3,137 | 22M | 2026-04 |
+| Make cut | 38 | 4,907 | 17M | 2025-04 |
+| 3-balls | 1,934 | 5,802 | 11M | 2026-03 |
+| Props (eagle, bogey-free, hole-in-one, ...) | 83 | 1,738 | 9M | 2026-02 |
+| Hole score | 45 | 2,430 | 3M | 2026-04 |
+| Round top 5 / 10 / 20, top 40, winning score, playoff, cut line, margin, 5-balls | small | | < 2M each | 2026 |
 
-Round leaders, round top-N, cut line, winning score, margin, playoff and props exist too
-(`pgasim/markets/kalshi.py`), mostly with few events.
+Contract counts are not dollars: winner and leader markets trade mostly penny longshots. Dollar
+volume is measured from candles only for the winner series so far (section 2); top-N and round
+leader candles are cached for the next pass.
 
 Kalshi golf was thin until the 3M Open in July 2025 (under 5M contracts per event before,
 30-50M after). **Usable market history is therefore about 15 months: late 2025 plus 2026.**
