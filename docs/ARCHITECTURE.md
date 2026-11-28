@@ -103,8 +103,10 @@ python -m pytest -q tests
 ```
 
 The hole tables (`hole_tables.pkl`) are refitted with `python -m scripts.fit_hole_tables` (after the
-ratings rebuild, before `eval_round_leader`). The committed pickle was fitted with v1 ratings;
-refitting with v2 ratings changes it slightly.
+ratings rebuild, before `eval_round_leader`). The committed pickle was refitted on 2026-11-28
+with v2 ratings and the corrected fit; the script also prints `PRIOR_PAR` for
+`pgasim/models/roundsim.py` and checks that E[score | m] = m. `scripts.build_playback` skips
+events already in `data/playback/index.json`: delete the playback files first for a full rebuild.
 
 ## Conventions
 
@@ -136,3 +138,17 @@ These are near-copies; a fix in one usually needs the same fix in the other:
   (values fixed by the pre-registrations; do not change them without a new registration).
 * Name matching: `pgasim/names.py` (new) vs `_key` in `scripts/audit_markets.py` and
   `name_key` in `pgasim/live/feed.py` (old, exact).
+* Hole-model convention: `cond` per (round, wave, par) is a **skill-0** player's expected score
+  (field holes adjusted by + slope x skill) in `scripts/eval_round_leader.py` and
+  `Engine.round_leader_probs`; `roundsim.simulate_leader` uses cond - slope x skill and
+  `PRIOR_PAR` must be the skill-0 prior (from `scripts.fit_hole_tables`).
+* Decision window and end-of-round guard: `times` / `round_done` in `scripts/eval_round_leader.py`
+  (used by `scripts/backtest_round_leader.py`) and `Engine._in_window`.
+* Fill volume budget (25 % of the next hour per market, shared across orders):
+  `run_round` in `scripts/backtest_round_leader.py` and `Engine._fill_orders`.
+* One-hour-stale simulator (latest snapshot at or before t - 1 h; fresh = stale before the round):
+  `signals` in `scripts/backtest_round_leader.py` and the exploratory line in
+  `scripts/compare_round_leader.py`.
+* Tournament code of a Kalshi book: `book_code` (`pgasim/markets/audit.py`); never split tickers
+  by hand (the 2025 majors' winner books carry only the year).
+* Par of "OTHER" holes: `fill_par` (`pgasim/data/build.py`) and `LiveFeed.frame`.

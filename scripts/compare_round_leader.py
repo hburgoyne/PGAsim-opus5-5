@@ -113,6 +113,21 @@ def main() -> None:
         print(f"   blend gain vs sharpened market {d2.mean():+.4f} (95% CI "
               f"{np.percentile(bs2, 2.5):+.4f} .. {np.percentile(bs2, 97.5):+.4f}), better in "
               f"{(d2 > 0).mean():.0%} of event-rounds")
+        # exploratory: the simulator one hour stale (latest snapshot at or before t - 1 h; before
+        # the round the stale and fresh simulator are the same). If the gain needs fresh hole
+        # data, it may come from estimated hole times running ahead of reality (KNOWN_ISSUES #5).
+        pv = z[["event_id", "target", "player_id", "time", "p"]].rename(columns={"p": "p_stale"})
+        pv["time"] = pv.time + pd.Timedelta(hours=1)
+        zs = pd.merge_asof(z.sort_values("time"), pv.sort_values("time"), on="time",
+                           by=["event_id", "target", "player_id"], direction="backward")
+        zs["p_stale"] = zs.p_stale.where(~zs.pre_round.astype(bool), zs.p)
+        ok = zs.p_stale.notna().groupby([zs.event_id, zs.target, zs.time]).transform("all")
+        zs = zs[ok].assign(p=lambda q: q.p_stale)
+        zs = zs.assign(b=blend(zs, w), sh=np.maximum(zs.mkt, 1e-12) ** k * (zs.mkt > 0))
+        d4 = (ce(zs, "sh") - ce(zs, "b")).dropna()
+        bs4 = [rng.choice(d4.to_numpy(), len(d4)).mean() for _ in range(5000)]
+        print(f"   [exploratory] simulator 1 h stale: blend gain vs sharpened {d4.mean():+.4f} "
+              f"(95% CI {np.percentile(bs4, 2.5):+.4f} .. {np.percentile(bs4, 97.5):+.4f})")
         if "round_done" in z:
             # exploratory: without snapshots where the estimated state says the round is over
             zz = z[~z.round_done.astype(bool)]

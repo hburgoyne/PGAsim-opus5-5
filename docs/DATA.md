@@ -39,11 +39,22 @@ What was verified (2026-11-28, `python -m pgasim.data.build`):
 | Seasons | Events | Hole-by-hole | Tee times |
 |---|---|---|---|
 | 2010-2015 | 38-49 per season | yes, ~99 % of rounds complete | **no** (< 10 %) |
-| 2016-2026 | 36-55 per season | yes | yes (98-100 %) |
+| 2016-2026 | 36-55 per season | yes | yes (98-100 % of rounds played) |
 
 * 773 events in total (768 stroke play), 97k player-events, 308k player-rounds, 5.5M holes.
 * Per-hole par is derived from ESPN's per-hole "score to par" (`strokes - relative`), so it is right
-  on multi-course events too. Hole totals equal the leaderboard round score for 97-99.6 % of rounds;
+  on multi-course events too. **Exception:** ESPN labels triple bogey or worse as scoreType
+  "OTHER" with no to-par value; `fill_par` (`pgasim/data/build.py`, and `LiveFeed` from the course)
+  takes that hole's par from the other players' scores on it, accepting only fills at least 3 over
+  par (2,377 holes 2010-2026; they used to be dropped, understating those players' scores).
+* Since 2025 ESPN adds an empty round-3 row (no score, no tee time) for every missed-cut player at
+  the majors; tee-time coverage must be computed over rounds actually played
+  (`scripts/build_snapshots.py`), or those events look as if tee times were missing.
+* Kalshi sometimes lists a player twice in one book (a zero-volume copy and the traded one, e.g.
+  `KXPGATOUR-PGC26` -AAR / -ARAI); `pgasim.markets.build` keeps the most traded listing per name in
+  one-market-per-player books. Ticker codes: round and top-N books share a tournament code with the
+  winner book (`book_code`), except the 2025 majors' winner books, which carry only the year.
+* Hole totals equal the leaderboard round score for 97-99.6 % of rounds;
   the rest are mostly withdrawals and unfinished rounds.
 * **Starting tee** (1 or 10) is the first hole listed for each round. Playoff holes are rounds
   flagged `is_playoff` (period 5).

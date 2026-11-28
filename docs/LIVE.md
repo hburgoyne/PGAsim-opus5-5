@@ -29,8 +29,10 @@ Python 3.11+. No API keys are needed: ESPN, Kalshi market data and OWGR are publ
 
    Then open http://localhost:8765/ . The recorder polls ESPN and Kalshi every 60 s, the engine
    updates every minute, and the page refreshes itself every 30 s. BUY / SELL alerts are also
-   printed in the terminal. Stop with Ctrl-C; restarting resumes the paper bankroll from
-   `data/live/<event>/paper_state.json`.
+   printed in the terminal. Stop with Ctrl-C; restarting resumes the full paper state (books with
+   ledgers, pending orders, settled rounds, alerts) from `data/live/<event>/engine_state.pkl`;
+   if that file cannot be read the engine does not start for that event (it never silently
+   restarts from $1,000).
 
    `python -m scripts.live record` records without running the model (useful on a weak machine).
 
@@ -53,7 +55,12 @@ Python 3.11+. No API keys are needed: ESPN, Kalshi market data and OWGR are publ
 | `kalshi/` | top of book (bid, ask, sizes, last, volume, result) for every open winner, round-leader, top-5/10/20 and make-cut market of the tournament | every poll |
 | `orderbook/` | full order books for the 25 highest-priced markets of each of those events | every 5th poll |
 | `state.json` | the engine's latest state (what the UI shows) | every minute |
-| `paper_state.json` | paper bankroll, settled books, all alerts | every minute |
+| `engine_state.pkl` | full engine state, written atomically; used to resume after a restart | every minute |
+| `paper_state.json` | readable summary: paper bankroll, settled books, all alerts | every minute |
+
+The recorder keeps polling a finished event (ahead of any other event, opposite-field weeks
+included) until Kalshi has posted a result for every winner and round-leader market, and records
+a leaderboard whenever ESPN's state changes, so the books can settle.
 
 About 20 MB per tournament day, git-ignored. **Back the folder up**: these recordings are the
 forward test (H2b in `docs/PREREGISTRATION.md`) and the only data with real hole timing and order
@@ -63,12 +70,19 @@ books.
 
 * Hole times are when the recorder first saw each score (real timing, unlike the historical
   estimates).
+* Decisions only inside H2's window (from 1 h before the round's first tee time to 11 h after
+  it) and only while some alive player still has holes left in the round; no trading when the
+  simulator returns no value for an alive player.
 * Round-leader market of the round in play (or about to start): blend = Kalshi de-vigged mid
   and hole simulator (weight 0.623 on the simulator); orders when the blend beats the quote by
   at least 1c after Kalshi's fee; 0.25 multi-outcome Kelly; at most 50 % of the bankroll in
-  open positions; sells when the edge flips.
+  open positions (pending orders count); sells when the edge flips.
 * An order is a limit at the current quote. It is marked filled only if a later recording within
-  60 minutes shows the market at or through the limit, for at most the size shown there.
+  60 minutes shows the market at or through the limit, for at most the size shown there (orders
+on the same market share it). In replays (`HistoricalFeed`) the cap is 25 % of the next
+hour's volume, shared the same way. Replay decisions are on the hour, while the backtest
+decides at its snapshot times (tee time - 1 h, then hourly snapshots): the two decision sets
+differ slightly, so replay and backtest G are not expected to match exactly.
 * The bankroll compounds only when a round settles (tied leaders pay 1/N).
 * No trading on a market at a moment when players without a matched Kalshi market hold more than
   3 % of the model's probability (their absence distorts the de-vigged prices).
@@ -85,8 +99,10 @@ The same page (`ui/desk.html`) runs in three ways:
   with `python -m scripts.build_playback 2026`).
 * **Open state file**: drag in a `state.json` from a live run or a `data/playback/*.json` file.
 
-Columns: Kalshi = de-vigged mid; Blend = the trading signal; Edge = blend minus Kalshi in
-points. The replay's season chart includes the half of 2026 the blend was fitted on, so it
+Columns: Kalshi = de-vigged mid; Blend = the trading signal (grey italic with * = no Kalshi
+quote, simulator value only, no signal); Edge = blend minus Kalshi in points. In live mode the
+header shows STALE when the newest recording is more than 3 minutes old or polls fail; a live
+state older than 6 h at start-up is ignored (playback opens instead). The replay's season chart includes the half of 2026 the blend was fitted on, so it
 overstates what to expect.
 
 ## Not done yet

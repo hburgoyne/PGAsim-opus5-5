@@ -1,6 +1,10 @@
 # Phase 0: Kalshi PGA Tour market audit
 
-Data as of 2026-11-28 (numbers re-run on 2026-11-28 after the snapshot fixes; the first version
+Data as of 2026-11-28. **Verdict numbers and section 1 re-run after the 2026-11-28 code review**
+(The Open matched; the 2025-26 majors back in the snapshots; non-PGA "winner" series such as the
+Asian Games and "any LIV golfer" reclassified; duplicate zero-volume Kalshi listings collapsed);
+the detailed tables in later sections are from the run before it and move only slightly
+(`python -m scripts.audit_markets` prints all of them). (Earlier, the first version
 of this audit reported the market 18-19 % ahead of B0, which came from snapshots with a NaN bug
 that inflated B0's loss). Reproduce with `python -m scripts.audit_markets` after the fetch / build steps
 in `docs/DATA.md` (raw tables in `data/processed/`). Prices are hourly candle closes of the yes
@@ -10,14 +14,15 @@ above 5c) are dropped. Snapshots are causal: tied to ESPN's first tee time of ea
 ## Verdict: **GO for modelling**, with a clear bar to beat and no free edge
 
 * **Liquidity is not the constraint it was in F1.** 2026 winner markets traded a median
-  **$4.5M per event** (50M contracts) and **$248M over 45 events**; majors $14-41M. Top-N and
+  **$4.6M per event** (54M contracts) and **$260M over 44 events**; majors $12-41M. Top-N and
   make-cut markets are much thinner (about 1M contracts per event in total).
 * **The winner book is tight and close to fair** in 2026 (sum of mids 1.04-1.05 during play,
   1c spreads above 1c), so there is no free overround to harvest. 2025 was much looser
   (sum of mids 1.27-1.33, i.e. overpriced longshots).
 * **The market is good:** its time-averaged winner log loss is **8-10 % below the naive
-  leaderboard baseline B0** (2.67 vs 2.95 over 73 events; market better in 64 % of events,
-  bootstrap CI of the gap 0.11-0.45 nats). This is the bar for the model.
+  leaderboard baseline B0** (2.66 vs 2.92 over 80 events; market better in 64 % of events,
+  event-bootstrap CI of the gap 0.09-0.43 nats, both printed by `scripts.audit_markets`). This is
+  the bar for the model.
 * **A favourite-longshot bias persists:** contracts priced under 0.5c win about half as often as
   priced; favourites priced 5-50 % win somewhat more often than priced. As in F1, a
   market-only "sharpened" signal is the first placebo any model must beat.
@@ -34,7 +39,7 @@ the market-only sharpened placebo on log loss, stop.
 
 | Market type | Events | Markets | Contracts | First listed |
 |---|---|---|---|---|
-| Winner (`KXPGATOUR` + 2025 majors series) | 92 | 10,469 | 4,347M | 2025-02 |
+| Winner (`KXPGATOUR` + 2025 majors series) | 88 | 10,066 | 4,340M | 2025-02 |
 | Round 1 / 2 / 3 leader | 42 / 39 / 39 | ~4,700 each | 346M / 89M / 51M | 2026-02 |
 | Top 20 / 10 / 5 | 45 each | 5,348 each | 66M / 43M / 38M | 2026-01 |
 | Head-to-head (single-round matchups) | 1,348 | 2,696 | 25M | 2026-02 |

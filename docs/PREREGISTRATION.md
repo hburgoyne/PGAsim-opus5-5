@@ -13,6 +13,10 @@ entry and the entry itself is never edited afterwards (git history is the record
 | H2b | H2 rules, forward, on live recordings | from 2026-12-01, evaluated after 60 event-rounds | pending |
 | H3 / H3b | Trade winner markets with the blend; hold vs take profit | fit 2025, test 2026 (39 events) | **Failed** (+1.7 % / +1.4 % per event, CIs include 0) |
 
+Re-runs after the 2026-11-28 code review (appended under each entry; exploratory, the registered
+results stand): H1 top 5 / top 10 -33.8 % / -25.0 %; H2 test +1.36 % (CI -0.66 .. +3.57 %); H3 /
+H3b +1.65 % / +1.22 %. Verdicts unchanged.
+
 Fixed values the live engine uses from these registrations: round-leader blend weight 0.623 and
 sharpening 1.21 (H2); winner blend weight 0.698 and sharpening 1.133 (H3); edge 1c after fees,
 0.25 Kelly, 50 % max deployed, next-hour fills capped at 25 % of volume.
@@ -56,6 +60,17 @@ order-book recordings before any money is used.
 | Top 5 | **test** | 33 | 8.18 | 5.79 | 0.39 | **-2.78** | -6.11 .. -0.73 | -33.9 % |
 | Top 10 | discovery | 10 | 10.72 | 11.50 | 0.59 | +0.19 | -0.82 .. +1.13 | +1.7 % |
 | Top 10 | **test** | 33 | 14.13 | 11.18 | 0.66 | **-3.62** | -7.10 .. -1.19 | -25.6 % |
+
+### H1 re-run after the 2026-11-28 code review (the registered result above stands)
+
+`python -m scripts.test_h1_topn` on the rebuilt tables (34 test events: event matching now finds
+The Open). Registered rule: top 5 net -2.75 per book (CI -5.88 .. -0.77, -33.8 %), top 10 -3.53
+(CI -6.91 .. -1.19, -25.0 %): still failed. **Exploratory, not the registered rule:** most of
+that loss comes from placeholder listings (no bid, ask above 5c) and quotes older than 24 h, which
+the registered rule ("no other filter") buys. With usable quotes only (as `quote_grid`), the test
+books lose -0.86 per book (top 5, CI -1.52 .. -0.24, -14.8 %) and -1.29 (top 10, CI -2.13 ..
+-0.40, -11.7 %). The conclusion (no model-free top-N edge) holds; the size of the registered loss
+mostly measures placeholder listings, not top-N pricing.
 
 ## H1b: forward test of H1 on events not yet played (registered 2026-11-28)
 
@@ -139,12 +154,62 @@ without the best event-round yes; ledger reconciles yes. Verdict: not passed. Th
 consistent (positive in both halves, every market-only placebo negative, the one-hour-stale
 signal loses most of the edge), but 45 event-rounds cannot separate +1-2 % per round from zero.
 
+### H2 re-run after the 2026-11-28 code review (exploratory; the registered result above stands)
+
+A code review found bugs in the data, the round-leader simulator and the backtester, fixed in the
+commits of 2026-11-28 (docs/KNOWN_ISSUES.md #28-#41). The test half had already been scored, so
+this is **not** a new test: it shows how the registered result moves with the bugs fixed, with the
+registered constants (w = 0.623, k = 1.21, EDGE, KELLY, MAX_DEPLOYED, FILL_SHARE) unchanged.
+What changed: The Open 2026 and four majors' snapshots were missing (event matching and a
+tee-time filter), holes scored triple bogey or worse were dropped, the hole simulator counted the
+field's skill twice and read the hole tables on a reversed skill axis, the backtest traded on
+snapshots where the estimated state already had the round finished (estimated hole times can run
+ahead of the real finish, KNOWN_ISSUES #5: e.g. John Deere R3 at 22:00), missing signals were
+treated as p = 0, the off-hour pre-round decision could never fill, one hour's volume could be
+used twice, bid and ask could come from different candles, and the stale-simulator placebo fell
+back to the fresh simulator on 18 % of rows. The backtest now skips finished-round snapshots.
+
+`python -m scripts.backtest_round_leader 1000` / `10000`, 53 fit and 48 test event-rounds, ledger
+audited independently (`audit_book`):
+
+| Half | Signal | G at $1,000 | 95 % CI | G at $10,000 | 95 % CI |
+|---|---|---|---|---|---|
+| fit | blend | +2.79 % | +0.41 .. +5.42 | +3.05 % | +0.85 .. +5.59 |
+| fit | market / sharpened / stale / simulator | -1.11 / +0.00 / -0.79 / +3.51 % | | -0.48 / +0.28 / -0.72 / +4.25 % | |
+| **test** | **blend** | **+1.36 %** | **-0.66 .. +3.57** | **+1.35 %** | **-0.47 .. +3.38** |
+| test | market (a) | -1.21 % | -2.58 .. -0.18 | -0.32 % | |
+| test | sharpened (b) | -0.97 % | | -0.32 % | |
+| test | stale blend (c) | -1.05 % | | -0.52 % | |
+| test | simulator (d) | +3.78 % | -1.33 .. +10.00 | +1.90 % | -1.28 .. +5.52 |
+
+Test half without the best event-round: +0.64 % ($1,000). Same verdict: not passed (lower bound
+below 0; below the simulator-alone signal). **Interpretation, stated plainly:** the edge exists
+only while the model's information is fresh. With the simulator one hour stale the trading edge
+turns negative (above) and the log-loss gain over the sharpened market disappears (docs/MODEL.md
+3c: test +0.093 fresh, -0.012 one hour stale, CI -0.069 .. +0.051). A fast-information edge and a
+look-ahead from estimated hole times (KNOWN_ISSUES #5) both look like this; hourly backtests on
+estimated times cannot tell them apart. H2 was also registered after the round-leader log-loss
+test half had been seen, on the same event-rounds, so "positive in both halves" is not
+independent evidence. **H2b (real timestamps) is the only independent test.**
+
 ## H2b: forward test of H2 on live recordings (registered 2026-11-28)
 
 Same rules, signal and parameters as H2 (w = 0.623, k = 1.21), no refitting, applied to every
 PGA Tour round-leader market from 2026-12-01 on, using live-recorded ESPN leaderboards and
 Kalshi order books (fills checked against recorded depth, decisions within 5 minutes of a
 scoring update instead of hourly). Evaluated after 60 event-rounds with the H2 pass criteria.
+
+### H2b amendment (2026-11-28, before any H2b data exists)
+
+The engine H2b runs was corrected on 2026-11-28 (docs/KNOWN_ISSUES.md #28-#41): the round-leader
+simulator's skill term and hole tables, holes scored triple bogey or worse, no decisions outside
+H2's window (first tee - 1 h .. + 11 h) or once every alive player has finished the round, no
+trading on missing model output, pending orders counted in sizing, one hour's volume shared by all
+orders on a market, full engine state persisted across restarts. The signal's constants stay as
+registered (w = 0.623, k = 1.21; no refitting, as H2b says), although w was fitted with the
+uncorrected simulator (refitted on the fit half with the corrected one it would be 0.605,
+`scripts.compare_round_leader`; not adopted). Evaluation unchanged: after 60 event-rounds, H2's
+pass criteria.
 
 ## H3 / H3b: trading Kalshi tournament-winner markets (registered 2026-11-28)
 
@@ -200,3 +265,20 @@ G +1.33 % (CI -1.2 .. +3.9 %) vs +1.39 % holding: no difference.
 -0.06 (winner) and -0.07 (round leader); after moves larger than 0.3 in logit, the next hour
 gives back 7 % (winner) and 11 % (round leader) of the move, i.e. about 0.3c on a move from
 10 % to 13 %, well below spread plus fees. Not tradable at hourly resolution.
+
+### H3 / H3b re-run after the 2026-11-28 code review (exploratory; the registered result above stands)
+
+`python -m scripts.backtest_winner 1000` on the rebuilt panel: 37 fit and 43 test events (2026 now
+includes the Masters, PGA Championship, U.S. Open and The Open, which event matching, duplicate
+Kalshi listings or a tee-time filter had excluded), registered constants w = 0.698, k = 1.133.
+
+| Exit | Signal | Fit 2025 (37) | Test 2026 (43) | Test 95 % CI | Test w/o best |
+|---|---|---|---|---|---|
+| hold (H3) | **blend** | +1.77 % | **+1.65 %** | -0.68 .. +4.29 | +0.98 % |
+| hold | market itself | -0.29 % | +0.58 % | -0.50 .. +2.20 | -0.06 % |
+| hold | sharpened | +0.18 % | -0.09 % | | |
+| hold | stale blend | -2.21 % | -4.25 % | | |
+| hold | simulator | +0.87 % | +2.18 % | | |
+| take profit (H3b) | **blend** | +2.05 % | **+1.22 %** | -1.04 .. +3.90 | +0.52 % |
+
+Same verdict: failed (CIs include 0).
