@@ -44,8 +44,9 @@ the market-only sharpened placebo on log loss, stop.
 | Round top 5 / 10 / 20, top 40, winning score, playoff, cut line, margin, 5-balls | small | | < 2M each | 2026 |
 
 Contract counts are not dollars: winner and leader markets trade mostly penny longshots. Dollar
-volume is measured from candles only for the winner series so far (section 2); top-N and round
-leader candles are cached for the next pass.
+volume is measured only for the winner series so far (section 2). Top-N, make-cut and
+head-to-head candles are fetched; round-leader and other candles are not fetched yet (round 1
+leader, at 346M contracts, is worth auditing next).
 
 Kalshi golf was thin until the 3M Open in July 2025 (under 5M contracts per event before,
 30-50M after). **Usable market history is therefore about 15 months: late 2025 plus 2026.**
