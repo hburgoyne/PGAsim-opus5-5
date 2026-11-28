@@ -15,6 +15,7 @@ import pandas as pd
 from pgasim.http import REPO
 from pgasim.live.engine import Engine
 from pgasim.live.feed import HistoricalFeed
+from pgasim.markets.audit import book_code
 
 P = REPO / "data" / "processed"
 OUT = REPO / "data" / "playback"
@@ -37,7 +38,7 @@ def main(season: int, limit: int | None) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     ev = pd.read_parquet(P / "events.parquet")
     kmk = pd.read_parquet(P / "kalshi_markets.parquet")
-    codes = set(kmk[kmk.kind.isin(["r1_lead", "r2_lead", "r3_lead"])].event_ticker.str.split("-").str[1])
+    codes = set(kmk[kmk.kind.isin(["r1_lead", "r2_lead", "r3_lead"])].event_ticker.map(book_code))
     rat = pd.read_parquet(P / "ratings_rounds.parquet").drop_duplicates(["event_id", "player_id"])
     idx_path = OUT / "index.json"
     index = {e["id"]: e for e in json.loads(idx_path.read_text())} if idx_path.exists() else {}

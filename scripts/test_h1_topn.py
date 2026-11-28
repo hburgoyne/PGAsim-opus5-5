@@ -10,7 +10,7 @@ import math
 import numpy as np
 import pandas as pd
 
-from pgasim.markets.audit import P, match_events, round_windows
+from pgasim.markets.audit import P, book_code, match_events, round_windows
 
 DISCOVERY = {"AUCPBCS26", "BAC26", "BAOUC26", "BICA26", "BMC26", "BUBC26", "THRC26", "TOC26",
              "VIMO26", "WOWTC26"}
@@ -30,11 +30,11 @@ def main() -> None:
     kev = pd.read_parquet(P / "kalshi_events.parquet")
     win = mk[mk.kind == "winner"]
     m = match_events(kev[kev.kind == "winner"], win, ev)
-    m["code"] = m.event_ticker.str.split("-").str[1]
+    m["code"] = m.event_ticker.map(book_code)
     rows = []
     for kind in ("top5", "top10"):
         for _, r in m.iterrows():
-            mm = mk[(mk.kind == kind) & (mk.event_ticker.str.split("-").str[1] == r.code)]
+            mm = mk[(mk.kind == kind) & (mk.event_ticker.map(book_code) == r.code)]
             cc = c[c.ticker.isin(mm.ticker)]
             if mm.empty or cc.empty:
                 continue

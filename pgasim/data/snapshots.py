@@ -83,6 +83,16 @@ def alive_at(ed: EventData, t: pd.Timestamp) -> pd.Series:
     expected = pd.Series(18 * ed.n_rounds, index=res.index)
     if cut_round is not None:
         expected[cut] = 18 * cut_round
+    # made cut, did not finish (secondary cut after R3): like the main cut, they leave only once
+    # the whole field has finished that round, not 30 min after their own last hole
+    mdf = res.status.eq("STATUS_MDF") & res.index.isin(rounds_played.index)
+    if mdf.any():
+        mdf_round = rounds_played.reindex(res.index)[mdf].astype(int)
+        for rd, ids in mdf_round.groupby(mdf_round):
+            mdf_time = h[h["round"] == rd].done_time.max()
+            if t >= mdf_time:
+                alive[ids.index] = False
+        expected[mdf] = 18 * mdf_round
     wd = nholes.reindex(res.index).fillna(0) < expected
     wd_time = last.reindex(res.index) + pd.Timedelta(minutes=30)
     alive[wd & (wd_time.isna() | (t >= wd_time))] = False

@@ -14,7 +14,7 @@ import pandas as pd
 from scipy.optimize import minimize_scalar
 
 from pgasim.http import REPO
-from pgasim.markets.audit import match_events, power_devig, quote_grid
+from pgasim.markets.audit import book_code, match_events, power_devig, quote_grid
 from scripts.audit_markets import _key
 
 P = REPO / "data" / "processed"
@@ -41,11 +41,11 @@ def main() -> None:
     # map tournaments through the winner market (date + name matching is reliable there, since
     # winner markets settle on the last day); round markets share its tournament code
     wm = match_events(kev[kev.kind == "winner"], kmk[kmk.kind == "winner"], ev)
-    code2espn = dict(zip(wm.event_ticker.str.split("-").str[1], wm.espn_id))
+    code2espn = dict(zip(wm.event_ticker.map(book_code), wm.espn_id))
     rows = []
     for target, kind in KIND.items():
         m = kev[kev.kind == kind][["event_ticker"]].copy()
-        m["espn_id"] = m.event_ticker.str.split("-").str[1].map(code2espn)
+        m["espn_id"] = m.event_ticker.map(book_code).map(code2espn)
         m = m.dropna(subset=["espn_id"])
         for _, r in m.iterrows():
             x = rl[(rl.event_id == r.espn_id) & (rl.target == target)]

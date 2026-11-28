@@ -52,6 +52,20 @@ def build_meta() -> dict[str, pd.DataFrame]:
                 ))
     ev = pd.DataFrame(erows)
     mk = pd.DataFrame(mrows)
+    # a top-10 book listed under a winner series (KXTHEOPEN-TOP1025)
+    top = ev.event_ticker.str.contains(r"-TOP10", regex=True) & ev.kind.eq("winner")
+    ev.loc[top, "kind"] = "top10"
+    mk.loc[mk.event_ticker.isin(ev.event_ticker[top]), "kind"] = "top10"
+    # Kalshi sometimes lists a player twice in one event (e.g. KXPGATOUR-PGC26: -AAR with 0 volume
+    # and -ARAI that traded and settled); keep the most traded listing so name matching stays unique
+    # (only one-market-per-player books; matchup events legitimately repeat names)
+    per_player = mk.kind.isin(["winner", "top5", "top10", "top20", "top40", "make_cut",
+                               "r1_lead", "r2_lead", "r3_lead"]) & mk.yes_sub_title.notna()
+    v = mk.volume.fillna(0)
+    keep = v.groupby([mk.event_ticker, mk.yes_sub_title]).transform("max")
+    dup = per_player & mk.duplicated(["event_ticker", "yes_sub_title"], keep=False)
+    first_max = mk[dup & (v == keep)].drop_duplicates(["event_ticker", "yes_sub_title"]).index
+    mk = mk[~dup | mk.index.isin(first_max)]
     for c in ("open_time", "close_time", "settlement_ts"):
         mk[c] = pd.to_datetime(mk[c], utc=True, errors="coerce", format="ISO8601")
     first = mk.groupby("event_ticker").agg(first_open=("open_time", "min"),

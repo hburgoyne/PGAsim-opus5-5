@@ -10,7 +10,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from pgasim.markets.audit import (P, linear_devig, match_events, phase_of, power_devig,
+from pgasim.markets.audit import (P, book_code, linear_devig, match_events, phase_of, power_devig,
                                   quote_grid, round_windows)
 
 BANDS = [0, 0.01, 0.03, 0.10, 0.30, 1.01]
@@ -211,7 +211,7 @@ def cross_market(kmk: pd.DataFrame, c: pd.DataFrame, m: pd.DataFrame, rounds: pd
     print("## 6. Cross-market consistency (winner vs top 5/10/20 vs make cut)\n")
     kinds = ["winner", "top5", "top10", "top20", "make_cut"]
     mk = kmk[kmk.kind.isin(kinds)].copy()
-    mk["code"] = mk.event_ticker.str.split("-").str[1]
+    mk["code"] = mk.event_ticker.map(book_code)
     mk["player"] = mk.yes_sub_title.str.strip()
     have = set(c.ticker)
     # expected size of a fair 'top N including ties' book, from ESPN 2016+
@@ -223,7 +223,7 @@ def cross_market(kmk: pd.DataFrame, c: pd.DataFrame, m: pd.DataFrame, rounds: pd
     fair["winner"] = 1.0
     rows, viol = [], []
     for _, e in m.iterrows():
-        code = e.event_ticker.split("-")[1]
+        code = book_code(e.event_ticker)
         x = mk[(mk.code == code) & mk.ticker.isin(have)]
         if x.kind.nunique() < 3:
             continue

@@ -19,7 +19,10 @@ PGA_SERIES = {
     # winner
     "KXPGATOUR": "winner",
     "KXMASTERS": "winner", "KXPGA": "winner", "KXUSOPEN": "winner", "KXTHEOPEN": "winner",
-    "KXPHOENIXOPEN": "winner", "KXGOLFTOURN": "winner", "KXGOLF": "winner", "KXPGAWIN": "winner",
+    "KXPHOENIXOPEN": "winner", "KXGOLF": "winner",
+    # not single-tournament PGA winner books: KXGOLFTOURN (Asian Games, celebrity events),
+    # KXPGAWIN ("any LIV golfer to win")
+    "KXGOLFTOURN": "other_winner", "KXPGAWIN": "special",
     # finishing position
     "KXPGATOP5": "top5", "KXPGATOP10": "top10", "KXPGATOP20": "top20", "KXPGATOP40": "top40",
     "KXPGAMAKECUT": "make_cut", "KXMASTERSCUT": "make_cut",

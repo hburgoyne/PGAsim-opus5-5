@@ -79,18 +79,18 @@ class HistoricalFeed:
         self._markets(kinds)
 
     def _markets(self, kinds):
-        from pgasim.markets.audit import match_events
+        from pgasim.markets.audit import book_code, match_events
         kmk = pd.read_parquet(P / "kalshi_markets.parquet")
         kev = pd.read_parquet(P / "kalshi_events.parquet")
         ev = pd.read_parquet(P / "events.parquet")
         wm = match_events(kev[kev.kind == "winner"], kmk[kmk.kind == "winner"], ev)
         code = wm.loc[wm.espn_id == self.event.event_id, "event_ticker"]
-        self.code = code.iloc[0].split("-")[1] if len(code) else None
+        self.code = book_code(code.iloc[0]) if len(code) else None
         rows = []
         if self.code:
             from pgasim.names import match
             for kind in kinds:
-                mk = kmk[(kmk.kind == kind) & (kmk.event_ticker.str.split("-").str[1] == self.code)]
+                mk = kmk[(kmk.kind == kind) & (kmk.event_ticker.map(book_code) == self.code)]
                 if mk.empty:
                     continue
                 m = match(self.res, mk)

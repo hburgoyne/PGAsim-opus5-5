@@ -23,7 +23,10 @@ def main() -> None:
         r = rounds[rounds.event_id == e.event_id]
         h = holes[holes.event_id == e.event_id]
         rs = res[res.event_id == e.event_id]
-        if r.tee_time.notna().mean() < 0.9 or rs.position_display.eq("1").sum() != 1:
+        # coverage over rounds actually played: since 2025 ESPN adds empty R3 placeholder rows
+        # (no score, no tee time) for missed-cut players at majors, which used to drop them
+        played = r[r.lb_strokes.fillna(0) > 0]
+        if played.tee_time.notna().mean() < 0.9 or rs.position_display.eq("1").sum() != 1:
             continue
         # rounds actually played (weather can shorten an event): the winner's regulation rounds
         win_id = rs.loc[rs.position_display == "1", "player_id"].iloc[0]

@@ -12,15 +12,34 @@ P = REPO / "data" / "processed"
 
 _STOP = {"the", "championship", "open", "classic", "invitational", "tournament", "presented",
          "by", "of", "in", "at", "winner", "champion", "pga", "tour", "2025", "2026", "2027", "and"}
+# generic words only: used when the distinctive tokens leave nothing ("The Open Championship",
+# "PGA Championship")
+_STOP_MIN = {"the", "by", "of", "in", "at", "and", "presented", "winner", "champion", "tour",
+             "2025", "2026", "2027", "on"}
 
 
-def _tokens(s: str) -> set[str]:
-    return {w for w in re.findall(r"[a-z0-9]+", str(s).lower()) if w not in _STOP}
+def book_code(event_ticker: str) -> str:
+    """Tournament code shared by an event's Kalshi books ("KXPGAR1LEAD-THOC26" -> "THOC26").
+    The 2025 majors' winner books carry only the year ("KXMASTERS-25", "KXPGA-25"): there the full
+    ticker is returned, so the four majors are never mixed under one code."""
+    parts = str(event_ticker).split("-")
+    if len(parts) < 2:
+        return str(event_ticker)
+    return parts[1] if not parts[1].isdigit() else str(event_ticker)
+
+
+def _tokens(s: str, stop=_STOP) -> set[str]:
+    return {w for w in re.findall(r"[a-z0-9]+", str(s).lower()) if w not in stop}
 
 
 def match_events(kev: pd.DataFrame, kmk: pd.DataFrame, espn_events: pd.DataFrame) -> pd.DataFrame:
-    """Map Kalshi events to ESPN event ids using settlement date and name overlap."""
+    """Map Kalshi events to ESPN event ids using settlement date and name overlap.
+
+    The score is the overlap of distinctive name tokens, ties broken by the overlap of all
+    non-generic tokens; at least one token must be shared (no date-only matches). Each ESPN event
+    keeps only its most traded Kalshi event of the given kind (one winner book per tournament)."""
     settle = kmk.groupby("event_ticker").settlement_ts.max()
+    vol = kmk.groupby("event_ticker").volume.sum()
     rows = []
     for _, e in kev.iterrows():
         t = settle.get(e.event_ticker)
@@ -31,14 +50,24 @@ def match_events(kev: pd.DataFrame, kmk: pd.DataFrame, espn_events: pd.DataFrame
         if cand.empty:
             continue
         name = f"{e.sub_title} {e.title} {e.competition}"
-        tok = _tokens(name)
-        score = cand.name.map(lambda n: len(tok & _tokens(n)))
+        tok, tok_all = _tokens(name), _tokens(name, _STOP_MIN)
+        s1 = cand.name.map(lambda n: len(tok & _tokens(n)))
+        s2 = cand.name.map(lambda n: len(tok_all & _tokens(n, _STOP_MIN)))
+        # last tie-break: share of the ESPN name's tokens matched ("The Open" vs "Barracuda
+        # Championship" for "The Open Championship")
+        s3 = cand.name.map(lambda n: len(tok_all & _tokens(n, _STOP_MIN)) / max(1, len(_tokens(n, _STOP_MIN))))
+        score = s1 * 100 + s2 + s3
+        if s2.max() == 0:
+            continue
         best = cand.loc[score.idxmax()]
-        if score.max() == 0 and len(cand) > 1:
+        if (score == score.max()).sum() > 1:       # ambiguous between same-week events
             continue
         rows.append(dict(event_ticker=e.event_ticker, espn_id=best.event_id, espn_name=best["name"],
-                         name_overlap=int(score.max())))
-    return pd.DataFrame(rows)
+                         name_overlap=int(s1.max()), volume=float(vol.get(e.event_ticker, 0) or 0)))
+    out = pd.DataFrame(rows, columns=["event_ticker", "espn_id", "espn_name", "name_overlap", "volume"])
+    out = (out.sort_values("volume", ascending=False, kind="stable").drop_duplicates("espn_id")
+              .sort_index().drop(columns="volume"))
+    return out.reset_index(drop=True)
 
 
 def round_windows(rounds: pd.DataFrame, event_id: str) -> pd.DataFrame:

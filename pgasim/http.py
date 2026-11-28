@@ -73,7 +73,9 @@ class Client:
 
 
 def cache_path(*parts: str) -> Path:
-    return RAW.joinpath(*parts).with_suffix(".json.gz")
+    # append, never with_suffix: that would cut tickers such as "KXPGA-25-J.S" at the dot
+    p = RAW.joinpath(*parts)
+    return p.with_name(p.name + ".json.gz")
 
 
 def read_cache(path: Path) -> Any | None:
