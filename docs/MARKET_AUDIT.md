@@ -5,7 +5,7 @@ in `docs/DATA.md` (raw tables in `data/processed/`). Prices are hourly candle cl
 bid / ask, carried forward over hours without a candle; one-sided placeholder quotes (no bid, ask
 above 5c) are dropped. Snapshots are causal: tied to ESPN's first tee time of each round.
 
-## Verdict: **GO** (with a clear bar to beat)
+## Verdict: **GO for modelling**, with a clear bar to beat and no free edge
 
 * **Liquidity is not the constraint it was in F1.** 2026 winner markets traded a median
   **$4.5M per event** (52M contracts) and **$245M over 43 events**; majors $14-41M. Top-N and
@@ -19,6 +19,9 @@ above 5c) are dropped. Snapshots are causal: tied to ESPN's first tee time of ea
 * **A favourite-longshot bias persists:** contracts priced under 0.5c win about half as often as
   priced; favourites priced 5-50 % win somewhat more often than priced. As in F1, a
   market-only "sharpened" signal is the first placebo any model must beat.
+* **No model-free edge found.** The winner, top-N and make-cut books are mutually consistent at
+  hourly closes; the one lead (cheap top-N books before R1) failed its pre-registered
+  out-of-sample test (section 5).
 * **Wave (draw) effects are real and sizeable** (section 6): a typical difference of 0.6 strokes
   per round between morning and afternoon waves, more than 1.5 strokes in one round in ten.
 
@@ -111,7 +114,30 @@ against B0, so the skill information the market adds is large.
 
 ## 5. Cross-market consistency
 
-*(filled in when the top-N candles finish; see below)*
+Top-N markets pay every tied player in full, so a fair book pays out more than N contracts on
+average (ESPN 2016+: top 5 6.0, top 10 11.6, top 20 22.4, make cut ~70). Median sum of mids at
+causal snapshots over all 43 tournaments of 2026 with top-N markets:
+
+| Book | Before R1 | Before R2 | Before R3 | Before R4 | Fair |
+|---|---|---|---|---|---|
+| Winner | 1.05 | 1.03 | 1.05 | 1.07 | 1 |
+| Top 5 | 5.38 | 5.31 | 5.84 | 6.12 | 6.04 |
+| Top 10 | 10.7 | 10.9 | 11.2 | 11.6 | 11.6 |
+| Top 20 | 21.7 | 21.4 | 22.0 | 21.3 | 22.4 |
+
+Only players with two-sided quotes are summed, so these sums understate the book; what it costs
+to buy every contract at the ask is the real test, below. Executable ladder violations for the
+same player (e.g. top-5 bid above top-10 ask) were almost absent at hourly closes: 4 in 43
+events, all on 1-4c longshots.
+
+**H1, the one cross-market lead, failed out of sample.** On the first 10 tournaments fetched
+(Sep-Nov 2026) the top-N books looked under-priced before R1: buying one contract of every top-5
+market at the ask 1 h before R1 returned +0.82 contracts per book after fees (+16 %). It was
+pre-registered (`docs/PREREGISTRATION.md`) before the other tournaments were fetched, and on
+those 33 events it lost **-34 % (top 5) and -26 % (top 10)**, CIs well below zero. Descriptively,
+the cost of the top-5 book fell through 2026 (absurd in the January launch week, ~6-8 from
+February to June, ~4.5-5.5 from July on), so the discovery set was the cheapest stretch of the
+season. No further slicing of this sample is done; see H1b for a forward test.
 
 ## 6. Wave effects (ESPN 2016-2026, single-course stroke-play events)
 
@@ -129,10 +155,14 @@ question; hourly weather for every event since 2016 is in `data/processed/weathe
 
 ## 7. Implications for the plan
 
+0. **Market-only sharpened placebo:** power de-vig then p^k, k fitted on 2025 (k = 1.13); on
+   2026 it scores 2.624 vs 2.635 for the plain market (gain 0.011, CI -0.02 to +0.04): the
+   favourite-longshot bias is visible in calibration but worth little in log loss. **The model
+   must beat ~2.62 on 2026.**
 1. **Test set:** effectively August 2025 - November 2026 (~55 liquid events), split within it
    for anything fitted on market prices. Model-only work uses ESPN 2010-2024.
-2. **Benchmarks, in order:** B0 (3.2) < B1 pre-tournament skill < market (2.6) < market-only
-   sharpened (to be fitted) < model.
+2. **Benchmarks, in order:** B0 (3.25) < B1 pre-tournament skill < market (2.64) < market-only
+   sharpened (2.62) < model.
 3. **Most of the money is in round 4 and in contracts above 10c**, where the bias is
    favourites being *under*-priced; the longshot side is overpriced but thin in dollars.
 4. **Top-N markets pay ties in full** ("top 10 including ties", no dead-heat reduction), so a fair

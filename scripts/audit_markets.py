@@ -237,7 +237,9 @@ def cross_market(kmk: pd.DataFrame, c: pd.DataFrame, m: pd.DataFrame, rounds: pd
             if bid.empty:
                 continue
             ren = dict(zip(g.ticker, g.player))
-            bids[kind], asks[kind] = bid.rename(columns=ren), ask.rename(columns=ren)
+            bid, ask = bid.rename(columns=ren), ask.rename(columns=ren)
+            keep = ~bid.columns.duplicated()
+            bids[kind], asks[kind] = bid.loc[:, keep], ask.loc[:, keep]
             mids[kind] = (bids[kind] + asks[kind]) / 2
         starts = w.set_index("round").start
         for rnd, t0 in starts.items():

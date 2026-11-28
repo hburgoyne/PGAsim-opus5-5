@@ -31,3 +31,21 @@ not driven by one event (profit still > 0 after removing the best event).
 **Known limits:** hourly-close asks may not have been fillable in size (no order-book history);
 this is a test of mispricing, not yet of capacity. Capacity and live fills are checked from live
 order-book recordings before any money is used.
+
+### H1 result (2026-11-28): **FAILED**
+
+`python -m scripts.test_h1_topn`, test set = 33 tournaments of 2026 not in the discovery list:
+
+| Book | Set | Events | Mean cost | Mean payout | Fees | Net per book | 95 % CI | Return |
+|---|---|---|---|---|---|---|---|---|
+| Top 5 | discovery | 10 | 5.17 | 6.30 | 0.31 | +0.82 | +0.08 .. +1.68 | +15.8 % |
+| Top 5 | **test** | 33 | 8.18 | 5.79 | 0.39 | **-2.78** | -6.11 .. -0.73 | -33.9 % |
+| Top 10 | discovery | 10 | 10.72 | 11.50 | 0.59 | +0.19 | -0.82 .. +1.13 | +1.7 % |
+| Top 10 | **test** | 33 | 14.13 | 11.18 | 0.66 | **-3.62** | -7.10 .. -1.19 | -25.6 % |
+
+## H1b: forward test of H1 on events not yet played (registered 2026-11-28)
+
+Descriptive only, not a finding: the top-5 book's cost fell through 2026 and was below its payout
+from July on. Low prior. Same rule as H1, applied to every PGA Tour event that starts after
+2026-11-28, using prices recorded live (order book, not hourly candles) so fills can be checked.
+Evaluated once 20 events have been recorded; same pass criteria as H1.
