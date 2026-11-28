@@ -11,7 +11,13 @@ python -m pgasim.data.build                     # -> data/processed/{events,resu
 python -m pgasim.markets.build                  # -> data/processed/kalshi_*
 ```
 
-Re-running a fetch only requests what is not cached yet.
+Re-running a fetch only requests what is not cached yet (each response is written atomically),
+so every fetch is restartable. For long runs on the cloud session, wrap the command so `data/` is
+committed and pushed every N minutes and an interruption loses at most N minutes:
+
+```bash
+scripts/checkpointed.sh 10 python3 -m scripts.fetch_kalshi candles 60 winner
+```
 
 ## ESPN (unofficial public JSON, free)
 
