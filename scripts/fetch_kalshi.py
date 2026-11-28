@@ -31,9 +31,19 @@ def meta(k: Kalshi, kinds: set[str] | None) -> None:
         for s, kind in PGA_SERIES.items():
             if kinds and kind not in kinds:
                 continue
-            k.series(s)
-            evs = k.events(s)
-            n = sum(len(x) for x in pool.map(lambda e: k.markets(e["event_ticker"]), evs))
+            try:
+                k.series(s)
+                evs = k.events(s)
+            except Exception as exc:
+                print(f"  {s}: {exc}", flush=True)
+                continue
+            def safe(e):
+                try:
+                    return k.markets(e["event_ticker"])
+                except Exception as exc:  # a rerun picks up whatever failed
+                    print(f"  {e['event_ticker']}: {exc}", flush=True)
+                    return []
+            n = sum(len(x) for x in pool.map(safe, evs))
             print(f"{s:20s} events={len(evs):5d} markets={n:6d}", flush=True)
 
 
@@ -53,16 +63,26 @@ def candles(k: Kalshi, period: int, kinds: set[str]) -> None:
         except Exception as exc:  # a rerun picks up whatever failed
             print(f"  {m['ticker']}: {exc}", flush=True)
 
+    # group events of all requested series by tournament code (newest first), so that every
+    # market type of one tournament is fetched together
+    jobs: dict[str, list] = {}
+    for s, kind in PGA_SERIES.items():
+        if kind not in kinds:
+            continue
+        for e in k.events(s):
+            code = e["event_ticker"].split("-")[1] if "-" in e["event_ticker"] else e["event_ticker"]
+            jobs.setdefault(code, []).append((s, kind, e))
     with ThreadPoolExecutor(WORKERS) as pool:
-        for s, kind in PGA_SERIES.items():
-            if kind not in kinds:
-                continue
-            for e in k.events(s):
+        # tournament-level markets first (codes end in the year), newest first; matchups last
+        for code in sorted(jobs, key=lambda cde: (not cde[-2:].isdigit(), -int(cde[-2:]) if cde[-2:].isdigit() else 0)):
+            n = 0
+            for s, kind, e in jobs[code]:
                 lo = MIN_VOLUME.get(kind, DEFAULT_MIN_VOLUME)
                 ms = [m for m in k.markets(e["event_ticker"])
                       if float(m.get("volume_fp") or 0) > max(lo, 0.0)]
-                list(pool.map(lambda m: one(s, m), ms))
-                print(f"{s} {e['event_ticker']} {len(ms)} traded markets", flush=True)
+                list(pool.map(lambda m, s=s: one(s, m), ms))
+                n += len(ms)
+            print(f"{code}: {len(jobs[code])} events, {n} traded markets", flush=True)
 
 
 if __name__ == "__main__":

@@ -46,7 +46,7 @@ class Client:
         self.session.headers["User-Agent"] = _UA
         self.session.headers["Accept"] = "application/json"
 
-    def get(self, path: str, params: dict | None = None, retries: int = 6) -> Any:
+    def get(self, path: str, params: dict | None = None, retries: int = 8) -> Any:
         url = path if path.startswith("http") else f"{self.base}/{path.lstrip('/')}"
         delay = 0.5
         for attempt in range(retries):

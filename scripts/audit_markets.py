@@ -17,6 +17,11 @@ BANDS = [0, 0.01, 0.03, 0.10, 0.30, 1.01]
 BAND_LABELS = ["<1c", "1-3c", "3-10c", "10-30c", ">=30c"]
 
 
+def season_of(tickers: pd.Series) -> pd.Series:
+    """Season from the last two-digit year in an event ticker (KXPGATOUR-THRC26 -> 2026)."""
+    return 2000 + tickers.str.extract(r"(\d{2})(?!.*\d)")[0].astype(float).fillna(0).astype(int)
+
+
 def md(df: pd.DataFrame, floatfmt: str = "{:,.3g}") -> str:
     df = df.copy()
     for c in df.columns:
@@ -79,7 +84,7 @@ def main() -> None:
                                         dollars_k=("dollars", lambda v: v.sum() / 1e3))
     per = per.join(m.set_index("event_ticker")[["espn_name"]])
     per = per.join(win.groupby("event_ticker").ticker.size().rename("markets"))
-    per["season"] = per.index.str[-2:].map(lambda s: 2000 + int(s))
+    per["season"] = season_of(per.index.to_series()).to_numpy()
     print("Dollar volume is the sum over hourly candles of contracts x mean trade price.\n")
     by_season = per.groupby("season").agg(events=("markets", "size"),
                                           median_contracts_M=("contracts_M", "median"),
@@ -144,12 +149,12 @@ def main() -> None:
     print("## 4. Overround and spreads (winner markets)\n")
     print("Hourly book, quotes carried forward, one-sided placeholder quotes dropped. Median over "
           "event-hours of the sum across players (a fair book sums to 1).\n")
-    hours["season"] = 2000 + hours.event_ticker.str[-2:].astype(int)
+    hours["season"] = season_of(hours.event_ticker)
     ov = hours.groupby(["season", "phase"])[["sum_bid", "sum_mid", "sum_ask", "quoted"]].median()
     print(md(ov.reset_index()))
     print()
     spreads["mband"] = pd.cut(spreads.mid, BANDS, labels=BAND_LABELS, right=False)
-    spreads["season"] = 2000 + spreads.event_ticker.str[-2:].astype(int)
+    spreads["season"] = season_of(spreads.event_ticker)
     spt = spreads.groupby(["season", "mband"], observed=False).agg(
         median_spread_c=("spread", lambda v: 100 * v.median()),
         mean_spread_c=("spread", lambda v: 100 * v.mean()), n=("spread", "size"))
@@ -290,7 +295,7 @@ def market_vs_b0(kmk: pd.DataFrame, c: pd.DataFrame, m: pd.DataFrame, res: pd.Da
     snaps = snaps[snaps.event_id.isin(m.espn_id)]
     win = kmk[kmk.kind == "winner"]
     names = res[["event_id", "player_id", "name"]].assign(key=lambda d: _key(d.name))
-    rows = []
+    rows, panel = [], []
     for _, r in m.iterrows():
         s = snaps[snaps.event_id == r.espn_id]
         if s.empty:
@@ -320,6 +325,9 @@ def market_vs_b0(kmk: pd.DataFrame, c: pd.DataFrame, m: pd.DataFrame, res: pd.Da
             ok = gg.alive & gg.mid.notna()
             if ok.sum() >= 5:
                 x.loc[gg.index[ok], "mkt"] = power_devig(gg.mid[ok].to_numpy())
+        x["event_ticker"] = r.event_ticker
+        panel.append(x[["event_ticker", "event_id", "time", "player_id", "alive", "won", "to_par",
+                        "holes_left", "mid", "mkt", "b0"]])
         matched = x[x.won].mid.notna().mean()
         rows.append(dict(event_ticker=r.event_ticker, name=r.espn_name, snapshots=len(times),
                          winner_quoted=matched,
@@ -330,7 +338,7 @@ def market_vs_b0(kmk: pd.DataFrame, c: pd.DataFrame, m: pd.DataFrame, res: pd.Da
         print("(none)\n")
         return
     t = t[t.winner_quoted > 0.9]
-    t["season"] = 2000 + t.event_ticker.str[-2:].astype(int)
+    t["season"] = season_of(t.event_ticker)
     out = t.groupby("season").agg(events=("b0", "size"), b0=("b0", "mean"), market=("market", "mean"))
     out["market_vs_b0"] = out.market / out.b0 - 1
     print("Time-averaged winner log loss over hourly snapshots during play (each event equal), "
@@ -338,6 +346,7 @@ def market_vs_b0(kmk: pd.DataFrame, c: pd.DataFrame, m: pd.DataFrame, res: pd.Da
     print(md(out.reset_index()))
     print()
     t.to_parquet(P / "audit_market_vs_b0.parquet", index=False)
+    pd.concat(panel).to_parquet(P / "market_panel_1h.parquet", index=False)
 
 
 if __name__ == "__main__":
