@@ -135,7 +135,7 @@ class Ratings:
 
 
 def run_ratings(r: pd.DataFrame, params: SkillParams | None = None,
-                owgr: pd.DataFrame | None = None) -> pd.DataFrame:
+                owgr: pd.DataFrame | None = None, return_state: bool = False):
     """Process all events in date order. Returns one row per (event, player, round) with the
     pre-event rating and the round's strokes gained. `owgr` (event_id, player_id, log_points,
     from pgasim.models.owgr.owgr_asof) sets players' priors when params.owgr_a is set."""
@@ -166,7 +166,35 @@ def run_ratings(r: pd.DataFrame, params: SkillParams | None = None,
         for pid, day, sg, p in zip(g.player_id, g.day, g.sg, g.pre):
             R.update(pid, day, sg, p, tour)
         out.append(g)
-    return pd.concat(out, ignore_index=True)
+    df = pd.concat(out, ignore_index=True)
+    return (df, R) if return_state else df
+
+
+def current_ratings(player_ids, when: pd.Timestamp) -> pd.DataFrame:
+    """Ratings as of `when` for a live field: all tours' history, OWGR prior from the latest
+    ranking week before `when`. Returns player_id -> pre, pre_w."""
+    from pgasim.models.owgr import EPS, P as OP
+    r = all_tour_rounds()
+    r = r[r.start < when]
+    from pgasim.models.owgr import owgr_asof
+    _, R = run_ratings(r, SkillParams(), owgr_asof(r), return_state=True)
+    day = (when - pd.Timestamp("2000-01-01", tz="UTC")).days
+    pr = {}
+    try:
+        op = pd.read_parquet(OP / "owgr_players.parquet").dropna(subset=["owgr_id"])
+        wk = pd.read_parquet(OP / "owgr_weekly.parquet")
+        wk = wk[wk.week_end < when].sort_values("week_end").groupby("owgr_id").last()
+        pts = op.assign(owgr_id=op.owgr_id.astype("int64")).join(wk.points_avg, on="owgr_id")
+        pr = dict(zip(pts.player_id.astype(str), pts.points_avg))
+    except FileNotFoundError:
+        pass
+    p = R.params
+    rows = []
+    for pid in player_ids:
+        prior = (p.owgr_a + p.owgr_b * np.log(pr[pid] + EPS)) if pid in pr and pd.notna(pr[pid]) else None
+        m, w, n = R.rating(pid, day, "pga", prior)
+        rows.append(dict(player_id=pid, pre=m, pre_w=w, pre_n=n))
+    return pd.DataFrame(rows).set_index("player_id")
 
 
 def pre_event_ratings(rated: pd.DataFrame) -> pd.DataFrame:

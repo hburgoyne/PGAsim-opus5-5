@@ -1,0 +1,375 @@
+<title>Round Leader Desk</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: scoreboard header band, then a two-column desk (leaderboard | signals), stacking on phones. */
+:root {
+  --bg: #f3f5f1; --panel: #ffffff; --ink: #18211b; --muted: #5d6b61; --line: #d9e0d8;
+  --board: #1d4a35; --board-ink: #f4f1e4; --board-muted: #b9c9bc;
+  --under: #c8102e; --even: #18211b;
+  --edge-up: #0f766e; --edge-up-bg: #d7f0ec; --edge-dn: #9a5b00; --edge-dn-bg: #f6e8cf;
+  --good: #1b7f3b; --bad: #b42318; --accent: #1d4a35;
+  --display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --body: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e1512; --panel: #141e19; --ink: #e8ece6; --muted: #9aaa9f; --line: #26332c;
+  --board: #11301f; --board-ink: #f1ecd8; --board-muted: #9fb3a5;
+  --under: #ff5a6e; --even: #e8ece6;
+  --edge-up: #5fd4c4; --edge-up-bg: #113a35; --edge-dn: #f0b35a; --edge-dn-bg: #3d2c10;
+  --good: #5ccf7f; --bad: #ff7b6b; --accent: #7fc8a0; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0e1512; --panel: #141e19; --ink: #e8ece6; --muted: #9aaa9f; --line: #26332c;
+  --board: #11301f; --board-ink: #f1ecd8; --board-muted: #9fb3a5;
+  --under: #ff5a6e; --even: #e8ece6;
+  --edge-up: #5fd4c4; --edge-up-bg: #113a35; --edge-dn: #f0b35a; --edge-dn-bg: #3d2c10;
+  --good: #5ccf7f; --bad: #ff7b6b; --accent: #7fc8a0; color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 14px; }
+.wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); max-width: 1400px; margin: 0 auto; }
+.num { font-variant-numeric: tabular-nums; }
+header.band { background: var(--board); color: var(--board-ink); }
+header .wrap { padding-block: 14px 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+header .wrap > * { min-width: 0; }
+.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; justify-content: space-between; }
+h1 { font-family: var(--display); font-weight: 700; font-size: 30px; letter-spacing: .02em; margin: 0; text-transform: uppercase; text-wrap: balance; }
+.sub { color: var(--board-muted); font-size: 13px; }
+.mode { font-family: var(--display); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; font-size: 13px; padding: 2px 10px; border: 1px solid var(--board-muted); border-radius: 3px; }
+.mode.live { background: var(--under); border-color: var(--under); color: #fff; }
+.stats { display: flex; flex-wrap: wrap; gap: 8px 26px; }
+.stat b { display: block; font-family: var(--display); font-size: 24px; font-weight: 600; line-height: 1.1; }
+.stat span { font-size: 11px; color: var(--board-muted); text-transform: uppercase; letter-spacing: .08em; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.controls select, .controls button, .controls label.file { font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 4px; border: 1px solid var(--board-muted); background: transparent; color: var(--board-ink); cursor: pointer; }
+.controls select option { color: #18211b; }
+.controls select { max-width: 100%; min-width: 0; }
+#ev-select { flex: 1 1 260px; text-overflow: ellipsis; }
+@media (max-width: 600px) { .controls .time { min-width: 0; flex: 1 1 100%; } .stats { gap: 6px 18px; } .stat b { font-size: 20px; } }
+.controls button:focus-visible, .controls select:focus-visible, input:focus-visible { outline: 2px solid var(--board-ink); outline-offset: 2px; }
+.controls input[type=range] { flex: 1 1 220px; min-width: 0; accent-color: var(--board-ink); }
+.controls .time { font-family: var(--display); font-size: 16px; min-width: 15ch; }
+main.wrap { padding-block: 16px 40px; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; }
+@media (max-width: 980px) { main.wrap { grid-template-columns: minmax(0, 1fr); } }
+section.card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; min-width: 0; }
+section.card h2 { font-family: var(--display); font-weight: 600; font-size: 17px; letter-spacing: .06em; text-transform: uppercase; margin: 0; padding: 10px 14px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+section.card h2 small { font-family: var(--body); font-size: 12px; letter-spacing: 0; text-transform: none; color: var(--muted); font-weight: 400; }
+.col { display: grid; gap: 16px; align-content: start; min-width: 0; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { padding: 6px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+th { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; position: sticky; top: 0; background: var(--panel); }
+th.grp { text-align: center; border-bottom: 0; padding-bottom: 0; }
+td.name, th.name { text-align: left; }
+td.pos { font-family: var(--display); font-size: 15px; color: var(--muted); }
+td.score { font-family: var(--display); font-size: 18px; font-weight: 600; }
+.under { color: var(--under); }
+.chip { display: inline-block; min-width: 4.2ch; padding: 1px 5px; border-radius: 3px; font-weight: 600; font-size: 12px; }
+.chip.up { color: var(--edge-up); background: var(--edge-up-bg); }
+.chip.dn { color: var(--edge-dn); background: var(--edge-dn-bg); }
+.chip.flat { color: var(--muted); }
+.dim { color: var(--muted); }
+tr.held td.name::after { content: " ●"; color: var(--accent); font-size: 10px; }
+.legend { padding: 8px 14px 12px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.chart { padding: 8px 10px 4px; }
+.chart svg { width: 100%; height: auto; display: block; }
+.keys { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 0 14px 10px; font-size: 12px; }
+.keys i { display: inline-block; width: 10px; height: 3px; vertical-align: middle; margin-right: 4px; }
+ul.alerts { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow-y: auto; }
+ul.alerts li { padding: 7px 14px; border-bottom: 1px solid var(--line); display: grid; gap: 2px; }
+ul.alerts .meta { font-size: 11px; color: var(--muted); display: flex; gap: 8px; }
+ul.alerts .txt { font-size: 13px; }
+.tag { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; padding: 0 5px; border-radius: 2px; border: 1px solid var(--line); }
+.tag.filled { color: var(--good); border-color: var(--good); }
+.tag.expired { color: var(--muted); }
+.tag.open { color: var(--edge-up); border-color: var(--edge-up); }
+.books { padding: 6px 14px 12px; display: grid; gap: 10px; }
+.book h3 { font-family: var(--display); font-size: 15px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; margin: 0 0 3px; display: flex; justify-content: space-between; }
+.book .pos { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.pnl.up { color: var(--good); } .pnl.dn { color: var(--bad); }
+.season { padding: 8px 10px 0; }
+.empty { padding: 18px 14px; color: var(--muted); }
+.note { font-size: 12px; color: var(--muted); padding: 10px 14px 14px; line-height: 1.5; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<header class="band">
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1 id="ev-name">Round Leader Desk</h1>
+        <div class="sub" id="ev-sub">Loading playback…</div>
+      </div>
+      <span class="mode" id="mode">Playback</span>
+    </div>
+    <div class="stats">
+      <div class="stat"><b class="num" id="st-bank">–</b><span>Paper bankroll (round leaders)</span></div>
+      <div class="stat"><b class="num" id="st-round">–</b><span>Market traded now</span></div>
+      <div class="stat"><b class="num" id="st-open">–</b><span>Open positions</span></div>
+      <div class="stat"><b class="num" id="st-wbank">–</b><span>Winner shadow book</span></div>
+    </div>
+    <div class="controls">
+      <select id="ev-select" aria-label="Event"></select>
+      <button id="play" type="button">Play</button>
+      <select id="speed" aria-label="Playback speed"><option value="900">1 frame / 0.9 s</option><option value="350" selected>1 frame / 0.35 s</option><option value="120">1 frame / 0.12 s</option></select>
+      <input type="range" id="scrub" min="0" max="0" value="0" aria-label="Time">
+      <span class="time num" id="time">–</span>
+      <label class="file" for="file">Open state file</label>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="col">
+    <section class="card">
+      <h2>Leaderboard <small id="lb-note"></small></h2>
+      <div class="tablewrap">
+        <table id="lb">
+          <thead>
+            <tr><th></th><th class="name"></th><th></th><th></th><th></th>
+                <th class="grp" colspan="3" id="rl-head">Round leader</th><th class="grp" colspan="3">Tournament winner</th><th></th><th></th></tr>
+            <tr><th>Pos</th><th class="name">Player</th><th>To par</th><th>Thru</th><th>Today</th>
+                <th>Kalshi</th><th>Blend</th><th>Edge</th><th>Kalshi</th><th>Blend</th><th>Edge</th><th>Top 10</th><th>Cut</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="legend">Kalshi = de-vigged mid price. Blend = market and simulator combined (the trading signal). Edge = blend minus Kalshi in percentage points; green means the model rates the player above the market. Top 10 and cut are simulator probabilities. ● = position held.</div>
+    </section>
+    <section class="card">
+      <h2>Win probability <small>blend, top players at this moment</small></h2>
+      <div class="chart" id="chart"></div>
+      <div class="keys" id="keys"></div>
+    </section>
+  </div>
+  <div class="col">
+    <section class="card">
+      <h2>Signals <small id="al-note"></small></h2>
+      <ul class="alerts" id="alerts"></ul>
+    </section>
+    <section class="card">
+      <h2>Paper books <small>H2 rules · ¼ Kelly · fees included</small></h2>
+      <div class="books" id="books"></div>
+    </section>
+    <section class="card">
+      <h2>2026 replay <small>round leaders, compounding</small></h2>
+      <div class="season" id="season"></div>
+      <div class="note" id="season-note"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+(() => {
+const COLS = ["id","name","alive","to_par","holes","thru","today","win","win_mkt","win_blend","top10","make_cut","rl_model","rl_market","rl_blend"];
+const C = Object.fromEntries(COLS.map((c, i) => [c, i]));
+const S = { index: [], ev: null, i: 0, timer: null, mode: "playback" };
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pct = v => v == null ? "–" : (v * 100 >= 10 ? (v * 100).toFixed(0) : (v * 100).toFixed(1)) + "%";
+const par = v => v == null ? "–" : v === 0 ? "E" : (v > 0 ? "+" + v : String(v));
+const money = v => v == null ? "–" : "$" + Math.round(v).toLocaleString("en-US");
+const fmtTime = t => { const d = new Date(t); return isNaN(d) ? "–" : d.toLocaleString("en-US", {weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short"}); };
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+// ---------- data ----------
+async function getJSON(url) { const r = await fetch(url, {cache: "no-store"}); if (!r.ok) throw new Error(url + " " + r.status); return r.json(); }
+
+function fromLiveState(st) {
+  const rows = st.players.filter(p => p.alive).slice(0, 30).map(p => COLS.map(c => p[c] ?? null));
+  return { id: st.event.id, name: st.event.name, live: true, tickers: st.tickers || {}, names: st.names || {},
+    frames: [{ t: st.time, r: st.target_round, f: st.final, p: rows, bank: st.bankroll, wbank: st.winner_bankroll, books: st.books, settled: st.settled }],
+    alerts: st.alerts || [], history: (st.history || []).map(h => ({ time: h.t || h.time, win: h.win })) };
+}
+
+async function loadEvent(id) {
+  stop();
+  try { S.ev = await getJSON("playback/" + id + ".json"); }
+  catch (e) { $("ev-sub").textContent = "Could not load this event's playback file."; return; }
+  S.mode = "playback"; S.i = 0;
+  $("scrub").max = S.ev.frames.length - 1; $("scrub").value = 0;
+  render();
+}
+
+async function tryLive() {
+  try {
+    const st = await getJSON("live_state.json");
+    S.ev = fromLiveState(st); S.mode = "live"; S.i = 0; $("scrub").max = 0; render();
+    setTimeout(tryLive, 30000);
+    return true;
+  } catch (e) { return false; }
+}
+
+// ---------- render ----------
+function frame() { return S.ev.frames[Math.min(S.i, S.ev.frames.length - 1)]; }
+
+function render() {
+  if (!S.ev) return;
+  const f = frame();
+  $("ev-name").textContent = S.ev.name;
+  $("mode").textContent = S.mode === "live" ? "Live" : S.mode === "file" ? "Saved state" : "Playback";
+  $("mode").className = "mode" + (S.mode === "live" ? " live" : "");
+  $("ev-sub").textContent = S.mode === "live" ? "Paper trading only · updates every minute" :
+    `Replay of ${S.ev.frames.length} hourly frames · engine run on recorded prices`;
+  $("time").textContent = fmtTime(f.t);
+  $("st-bank").textContent = money(f.bank);
+  $("st-wbank").textContent = money(f.wbank);
+  $("st-round").textContent = f.f ? "Final" : f.r ? "R" + f.r + " leader" : "–";
+  const held = new Set();
+  let nOpen = 0;
+  for (const b of Object.values(f.books || {})) {
+    if (b.settled) continue;
+    for (const [m, n] of Object.entries(b.yes || {})) { if (n) { nOpen++; held.add(S.ev.tickers[m]); } }
+    for (const [m, n] of Object.entries(b.no || {})) { if (n) { nOpen++; held.add(S.ev.tickers[m]); } }
+  }
+  $("st-open").textContent = nOpen;
+  $("rl-head").textContent = f.r ? `Round ${f.r} leader` : "Round leader";
+  renderBoard(f, held); renderChart(f); renderAlerts(f); renderBooks(f);
+}
+
+function edgeChip(b, m) {
+  if (b == null || m == null) return `<span class="chip flat">–</span>`;
+  const d = (b - m) * 100;
+  const cls = d >= 1 ? "up" : d <= -1 ? "dn" : "flat";
+  const txt = Math.abs(d) < 0.05 ? "0.0" : (d > 0 ? "+" : "") + d.toFixed(1);
+  return `<span class="chip ${cls} num">${txt}</span>`;
+}
+
+function renderBoard(f, held) {
+  const rows = f.p;
+  const scores = rows.map(r => r[C.to_par]);
+  const tb = $("lb").querySelector("tbody");
+  if (!rows.length) { tb.innerHTML = `<tr><td colspan="13" class="empty name">No players have started yet.</td></tr>`; return; }
+  tb.innerHTML = rows.map(r => {
+    const tied = scores.filter(s => s === r[C.to_par]).length > 1;
+    const pos = 1 + scores.filter(s => s < r[C.to_par]).length;
+    const thru = r[C.holes] === 0 ? "–" : r[C.thru] >= 18 ? "F" : r[C.thru];
+    const tp = r[C.to_par];
+    return `<tr class="${held.has(r[C.id]) ? "held" : ""}">
+      <td class="pos num">${tied ? "T" : ""}${pos}</td>
+      <td class="name">${esc(r[C.name])}</td>
+      <td class="score num ${tp < 0 ? "under" : ""}">${par(tp)}</td>
+      <td class="num dim">${thru}</td>
+      <td class="num ${r[C.today] < 0 ? "under" : ""}">${r[C.holes] ? par(r[C.today]) : "–"}</td>
+      <td class="num dim">${pct(r[C.rl_market])}</td><td class="num">${pct(r[C.rl_blend] ?? r[C.rl_model])}</td><td>${edgeChip(r[C.rl_blend], r[C.rl_market])}</td>
+      <td class="num dim">${pct(r[C.win_mkt])}</td><td class="num">${pct(r[C.win_blend] ?? r[C.win])}</td><td>${edgeChip(r[C.win_blend], r[C.win_mkt])}</td>
+      <td class="num dim">${pct(r[C.top10])}</td><td class="num dim">${pct(r[C.make_cut])}</td></tr>`;
+  }).join("");
+  $("lb-note").textContent = `${rows.length} shown · ${S.mode === "live" ? "live" : "frame " + (S.i + 1) + " of " + S.ev.frames.length}`;
+}
+
+function renderChart(f) {
+  const hist = (S.ev.history || []).filter(h => new Date(h.time) <= new Date(f.t));
+  const box = $("chart"), keys = $("keys");
+  if (hist.length < 2) { box.innerHTML = `<div class="empty">The chart fills in as the event is played.</div>`; keys.innerHTML = ""; return; }
+  const top = f.p.slice().sort((a, b) => (b[C.win_blend] ?? b[C.win] ?? 0) - (a[C.win_blend] ?? a[C.win] ?? 0)).slice(0, 6);
+  const W = 720, H = 240, L = 40, R = 10, T = 10, B = 26;
+  const t0 = new Date(hist[0].time), t1 = new Date(hist[hist.length - 1].time);
+  const span = Math.max(1, t1 - t0);
+  let ymax = 0;
+  for (const h of hist) for (const r of top) ymax = Math.max(ymax, h.win[r[C.id]] ?? 0);
+  ymax = Math.min(1, Math.max(0.1, Math.ceil(ymax * 10) / 10));
+  const x = t => L + (W - L - R) * ((new Date(t) - t0) / span);
+  const y = v => T + (H - T - B) * (1 - v / ymax);
+  const palette = ["--board", "--under", "--edge-up", "--edge-dn", "--muted", "--good"].map(css);
+  let g = "";
+  for (let k = 0; k <= 4; k++) {
+    const v = ymax * k / 4;
+    g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${css("--line")}" stroke-width="1"/>`;
+    g += `<text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="${css("--muted")}">${Math.round(v * 100)}%</text>`;
+  }
+  const days = [...new Set(hist.map(h => new Date(h.time).toDateString()))];
+  for (const d of days) {
+    const h = hist.find(q => new Date(q.time).toDateString() === d);
+    g += `<text x="${x(h.time)}" y="${H - 8}" font-size="11" fill="${css("--muted")}">${new Date(h.time).toLocaleDateString("en-US", {weekday: "short"})}</text>`;
+  }
+  top.forEach((r, k) => {
+    const pts = hist.filter(h => h.win[r[C.id]] != null).map(h => `${x(h.time).toFixed(1)},${y(h.win[r[C.id]]).toFixed(1)}`);
+    if (pts.length > 1) g += `<polyline points="${pts.join(" ")}" fill="none" stroke="${palette[k]}" stroke-width="${k === 0 ? 2.5 : 1.6}"/>`;
+    const last = hist.slice().reverse().find(h => h.win[r[C.id]] != null);
+    if (last) g += `<circle cx="${x(last.time)}" cy="${y(last.win[r[C.id]])}" r="3" fill="${palette[k]}"/>`;
+  });
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Win probability over time">${g}</svg>`;
+  keys.innerHTML = top.map((r, k) => `<span><i style="background:${palette[k]}"></i>${esc(r[C.name])} ${pct(r[C.win_blend] ?? r[C.win])}</span>`).join("");
+}
+
+function renderAlerts(f) {
+  const now = new Date(f.t);
+  const list = (S.ev.alerts || []).filter(a => new Date(a.time) <= now).slice(-60).reverse();
+  $("al-note").textContent = list.length ? `${list.length} up to now` : "";
+  $("alerts").innerHTML = list.length ? list.map(a => {
+    const st = String(a.status || "");
+    const cls = st.startsWith("filled") ? "filled" : st === "expired" ? "expired" : "open";
+    const shown = S.mode === "live" ? st : (new Date(a.time) < now ? st : "open");
+    return `<li><div class="meta"><span>${esc(fmtTime(a.time))}</span><span>${esc(a.book)}</span><span class="tag ${cls}">${esc(shown)}</span></div><div class="txt">${esc(a.text)}</div></li>`;
+  }).join("") : `<li class="empty">No signals yet. Orders appear when the blend beats the Kalshi quote by at least 1c after fees.</li>`;
+}
+
+function renderBooks(f) {
+  const keys = Object.keys(f.books || {}).sort();
+  if (!keys.length) { $("books").innerHTML = `<div class="empty">No book opened yet in this event.</div>`; return; }
+  $("books").innerHTML = keys.map(k => {
+    const b = f.books[k], st = b.settled;
+    const pos = [...Object.entries(b.yes || {}).map(([m, n]) => [m, n, "YES"]), ...Object.entries(b.no || {}).map(([m, n]) => [m, n, "NO"])]
+      .filter(x => x[1]).map(([m, n, side]) => `${esc(S.ev.names?.[S.ev.tickers?.[m]] || m.split("-").pop())} ${side} × ${n}`);
+    const label = k === "W" ? "Winner (shadow)" : `Round ${k.slice(1)} leader`;
+    const pnl = st ? `<span class="pnl ${st.pnl >= 0 ? "up" : "dn"} num">${st.pnl >= 0 ? "+" : ""}${money(st.pnl).replace("$-", "-$")} (${(st.R * 100).toFixed(1)}%)</span>` : `<span class="num dim">${money(b.cost)} staked</span>`;
+    return `<div class="book"><h3><span>${label}</span>${pnl}</h3><div class="pos">${st ? "Settled · bankroll after " + money(st.bankroll_after) : (pos.length ? pos.join(" · ") : "No open positions")}</div></div>`;
+  }).join("");
+}
+
+function renderSeason() {
+  const rounds = [];
+  for (const e of S.index) for (const k of ["R1", "R2", "R3"]) if (e.settled?.[k]) rounds.push({ e, k, R: e.settled[k].R });
+  if (!rounds.length) { $("season").innerHTML = `<div class="empty">No replayed events yet.</div>`; return; }
+  let bank = 1000; const pts = [bank];
+  for (const r of rounds) { bank *= 1 + r.R; pts.push(bank); }
+  const W = 360, H = 120, L = 34, T = 8, B = 16;
+  const lo = Math.min(...pts) * 0.95, hi = Math.max(...pts) * 1.05;
+  const x = i => L + (W - L - 6) * i / (pts.length - 1), y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  const poly = pts.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  const area = `${L},${y(lo)} ${poly} ${x(pts.length - 1)},${y(lo)}`;
+  const ticks = [lo, 1000, hi].filter((v, i, a) => a.indexOf(v) === i).map(v => `<text x="${L - 4}" y="${y(v) + 4}" font-size="10" text-anchor="end" fill="${css("--muted")}">${Math.round(v / 100) / 10}k</text>`).join("");
+  $("season").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Paper bankroll across replayed rounds">
+    <line x1="${L}" x2="${W - 6}" y1="${y(1000)}" y2="${y(1000)}" stroke="${css("--line")}" stroke-dasharray="3 3"/>
+    <polygon points="${area}" fill="${css("--edge-up-bg")}" opacity=".8"/>
+    <polyline points="${poly}" fill="none" stroke="${css("--edge-up")}" stroke-width="2"/>
+    <circle cx="${x(pts.length - 1)}" cy="${y(bank)}" r="3.5" fill="${css("--edge-up")}"/>${ticks}</svg>`;
+  $("season-note").textContent = `${rounds.length} round-leader books across ${S.index.length} replayed events: $1,000 → ${money(bank)}, compounding only after each round settles. Replays include the half of 2026 the blend was fitted on, so this overstates what to expect; the out-of-sample result is in the pre-registration file.`;
+}
+
+// ---------- controls ----------
+function stop() { clearInterval(S.timer); S.timer = null; $("play").textContent = "Play"; }
+$("play").addEventListener("click", () => {
+  if (S.timer) return stop();
+  if (!S.ev || S.mode !== "playback") return;
+  if (S.i >= S.ev.frames.length - 1) S.i = 0;
+  $("play").textContent = "Pause";
+  S.timer = setInterval(() => {
+    if (S.i >= S.ev.frames.length - 1) return stop();
+    S.i++; $("scrub").value = S.i; render();
+  }, Number($("speed").value));
+});
+$("speed").addEventListener("change", () => { if (S.timer) { stop(); $("play").click(); } });
+$("scrub").addEventListener("input", e => { S.i = Number(e.target.value); render(); });
+$("ev-select").addEventListener("change", e => loadEvent(e.target.value));
+$("file").addEventListener("change", async e => {
+  const file = e.target.files[0]; if (!file) return;
+  try {
+    const d = JSON.parse(await file.text());
+    stop();
+    S.ev = d.frames ? d : fromLiveState(d); S.mode = d.frames ? "playback" : "file"; S.i = 0;
+    $("scrub").max = S.ev.frames.length - 1; $("scrub").value = 0; render();
+  } catch (err) { $("ev-sub").textContent = "That file is not a desk state or playback file."; }
+});
+
+(async () => {
+  if (await tryLive()) return;
+  try { S.index = await getJSON("playback/index.json"); } catch (e) { $("ev-sub").textContent = "No playback data found next to this page."; return; }
+  $("ev-select").innerHTML = S.index.slice().reverse().map(e => `<option value="${esc(e.id)}">${esc(e.start)} · ${esc(e.name)}</option>`).join("");
+  renderSeason();
+  const first = S.index[S.index.length - 1];
+  if (first) { await loadEvent(first.id); S.i = Math.floor(S.ev.frames.length * 0.6); $("scrub").value = S.i; render(); }
+})();
+})();
+</script>
