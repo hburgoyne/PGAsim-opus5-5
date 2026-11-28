@@ -4,6 +4,10 @@ Starting document for this repo. It explains what was built and learned in the s
 (`hburgoyne/f1sim-opus5-5`, see its `docs/CONCLUSIONS.md`) and how to apply it to PGA Tour golf.
 Nothing here is implemented yet.
 
+**Working method:** every phase below is a metric-first loop (agree metric + target with the user
+before building, iterate on dev with ablations, rare test looks, written stop rule). See
+[`METHOD.md`](METHOD.md) for the modelling, review and monetization loops in detail.
+
 ---
 
 ## 1. The F1 experiment in one page
@@ -206,11 +210,14 @@ repo) almost unchanged:
 
 ## 4. Suggested phases, each ending in a decision
 
+Each phase is a loop in the sense of [`METHOD.md`](METHOD.md): its metric/target is agreed with the user
+at the start, and it ends at the decision in the last column (target met, stop rule, or go / no-go).
+
 | Phase | Work | Decision at the end |
 |---|---|---|
 | **0. Market audit** (1 session) | Fetch all Kalshi golf series history: events, candle coverage, spreads, overround, volume by price band and by tournament day; check top-N/H2H depth; pricing consistency across market types; data-source access (ESPN, PGA Tour, DataGolf, weather). | Is there enough liquidity and history? Any obvious cross-market inconsistencies? Subscribe to DataGolf or not? **Go / no-go.** |
 | **1. Data + baselines** | Historical rounds/holes, tee times, weather; causal snapshot builder; B0, B1, market baseline. | Agree the accuracy metric and targets. |
-| **2. Model** | Skill prior, hole simulator, waves, cut, playoff, stacking; review rounds. | Beats the market baseline on log loss on dev? If not, stop or change approach. |
+| **2. Model** | Skill prior, hole simulator, waves, cut, playoff, stacking; review rounds. | Loop until the agreed target is met or rounds stop helping; review-subagent rounds until findings stop mattering. Beats the market baseline on log loss on dev? If not, stop or change approach. |
 | **3. Strategy** | Port the F1 backtester; pre-registered rounds; placebos; cross-market consistency strategy. | Agree trading metric and target; pass the gates or stop. |
 | **4. UI + live** | Leaderboard UI, live engine, recorders, buy/sell alerts, paper-trading ledger. | Paper-trade N live events before any real money. |
 
