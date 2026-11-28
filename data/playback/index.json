@@ -1082,5 +1082,169 @@
 }
 },
 "bank_after": 1100.4499999999998
+},
+{
+"id": "401850917",
+"name": "Butterfield Bermuda Championship",
+"start": "2026-10-22",
+"code": "BUBC26",
+"frames": 38,
+"settled": {
+"R1": {
+"pnl": -63.19,
+"R": -0.06319000000000005,
+"bankroll_after": 936.81,
+"fills": 8
+},
+"R2": {
+"pnl": 36.22,
+"R": 0.0362199999999998,
+"bankroll_after": 973.03,
+"fills": 16
+},
+"W": {
+"pnl": 28.88,
+"R": 0.02888000000000011,
+"bankroll_after": 1028.88,
+"fills": 28
+}
+},
+"bank_after": 973.0299999999997
+},
+{
+"id": "401850978",
+"name": "VidantaWorld Mexico Open",
+"start": "2026-10-29",
+"code": "VIMO26",
+"frames": 48,
+"settled": {
+"R1": {
+"pnl": 586.22,
+"R": 0.5862170000000001,
+"bankroll_after": 1586.22,
+"fills": 8
+},
+"R2": {
+"pnl": -98.28,
+"R": -0.06195873578457465,
+"bankroll_after": 1487.94,
+"fills": 25
+},
+"R3": {
+"pnl": -4.66,
+"R": -0.0031318530287237187,
+"bankroll_after": 1483.28,
+"fills": 1
+},
+"W": {
+"pnl": -32.65,
+"R": -0.03265000000000009,
+"bankroll_after": 967.35,
+"fills": 19
+}
+},
+"bank_after": 1483.2769999999994
+},
+{
+"id": "401850979",
+"name": "World Wide Technology Championship",
+"start": "2026-11-05",
+"code": "WOWTC26",
+"frames": 50,
+"settled": {
+"R1": {
+"pnl": 39.12,
+"R": 0.03911999999999989,
+"bankroll_after": 1039.12,
+"fills": 5
+},
+"R2": {
+"pnl": 46.0,
+"R": 0.046,
+"bankroll_after": 1085.12,
+"fills": 4
+},
+"R3": {
+"pnl": -3.52,
+"R": -0.003243880861102903,
+"bankroll_after": 1081.6,
+"fills": 4
+},
+"W": {
+"pnl": -31.77,
+"R": -0.03176900000000012,
+"bankroll_after": 968.23,
+"fills": 9
+}
+},
+"bank_after": 1081.6
+},
+{
+"id": "401850980",
+"name": "Austin Championship pres. by Compliance Solutions",
+"start": "2026-11-12",
+"code": "AUCPBCS26",
+"frames": 50,
+"settled": {
+"R1": {
+"pnl": 102.21,
+"R": 0.10220600000000013,
+"bankroll_after": 1102.21,
+"fills": 6
+},
+"R2": {
+"pnl": 71.06,
+"R": 0.07105999999999994,
+"bankroll_after": 1173.27,
+"fills": 13
+},
+"R3": {
+"pnl": 212.56,
+"R": 0.1811694875671842,
+"bankroll_after": 1385.83,
+"fills": 18
+},
+"W": {
+"pnl": 33.47,
+"R": 0.03346500000000015,
+"bankroll_after": 1033.47,
+"fills": 16
+}
+},
+"bank_after": 1385.826
+},
+{
+"id": "401850981",
+"name": "The RSM Classic",
+"start": "2026-11-19",
+"code": "THRC26",
+"frames": 42,
+"settled": {
+"R1": {
+"pnl": -94.19,
+"R": -0.0941930000000001,
+"bankroll_after": 905.81,
+"fills": 10
+},
+"R2": {
+"pnl": 0.35,
+"R": 0.00038639577746671795,
+"bankroll_after": 906.16,
+"fills": 13
+},
+"R3": {
+"pnl": 165.26,
+"R": 0.1823745774738815,
+"bankroll_after": 1071.42,
+"fills": 11
+},
+"W": {
+"pnl": -1.09,
+"R": -0.0010940000000000509,
+"bankroll_after": 998.91,
+"fills": 37
+}
+},
+"bank_after": 1071.4169999999997
 }
 ]
