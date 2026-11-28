@@ -1134,5 +1134,141 @@
 }
 },
 "bank_after": 896.4399999999997
+},
+{
+"id": "401850978",
+"name": "VidantaWorld Mexico Open",
+"start": "2026-10-29",
+"code": "VIMO26",
+"frames": 48,
+"settled": {
+"R1": {
+"pnl": 518.59,
+"R": 0.5185850000000001,
+"bankroll_after": 1518.59,
+"fills": 16
+},
+"R2": {
+"pnl": -94.75,
+"R": -0.06239360984074005,
+"bankroll_after": 1423.83,
+"fills": 24
+},
+"R3": {
+"pnl": -4.97,
+"R": -0.0034905729947641603,
+"bankroll_after": 1418.86,
+"fills": 2
+},
+"W": {
+"pnl": -38.03,
+"R": -0.03803299999999979,
+"bankroll_after": 961.97,
+"fills": 18
+}
+},
+"bank_after": 1418.8649999999998
+},
+{
+"id": "401850979",
+"name": "World Wide Technology Championship",
+"start": "2026-11-05",
+"code": "WOWTC26",
+"frames": 50,
+"settled": {
+"R1": {
+"pnl": 43.53,
+"R": 0.04352999999999997,
+"bankroll_after": 1043.53,
+"fills": 7
+},
+"R2": {
+"pnl": -246.87,
+"R": -0.2468699999999999,
+"bankroll_after": 796.66,
+"fills": 26
+},
+"R3": {
+"pnl": -197.06,
+"R": -0.24735771847463134,
+"bankroll_after": 599.6,
+"fills": 35
+},
+"W": {
+"pnl": 391.78,
+"R": 0.39177600000000073,
+"bankroll_after": 1391.78,
+"fills": 91
+}
+},
+"bank_after": 599.6000000000003
+},
+{
+"id": "401850980",
+"name": "Austin Championship pres. by Compliance Solutions",
+"start": "2026-11-12",
+"code": "AUCPBCS26",
+"frames": 50,
+"settled": {
+"R1": {
+"pnl": 337.26,
+"R": 0.3372550000000001,
+"bankroll_after": 1337.26,
+"fills": 9
+},
+"R2": {
+"pnl": 28.86,
+"R": 0.0288599999999999,
+"bankroll_after": 1366.12,
+"fills": 18
+},
+"R3": {
+"pnl": 305.01,
+"R": 0.2232681728844204,
+"bankroll_after": 1671.12,
+"fills": 29
+},
+"W": {
+"pnl": 90.01,
+"R": 0.09001200000000018,
+"bankroll_after": 1090.01,
+"fills": 29
+}
+},
+"bank_after": 1671.125
+},
+{
+"id": "401850981",
+"name": "The RSM Classic",
+"start": "2026-11-19",
+"code": "THRC26",
+"frames": 42,
+"settled": {
+"R1": {
+"pnl": -59.04,
+"R": -0.05903599999999983,
+"bankroll_after": 940.96,
+"fills": 10
+},
+"R2": {
+"pnl": -35.25,
+"R": -0.03746158195212593,
+"bankroll_after": 905.71,
+"fills": 21
+},
+"R3": {
+"pnl": 117.24,
+"R": 0.1294448357870146,
+"bankroll_after": 1022.95,
+"fills": 12
+},
+"W": {
+"pnl": -22.92,
+"R": -0.022916999999999917,
+"bankroll_after": 977.08,
+"fills": 48
+}
+},
+"bank_after": 1022.9540000000001
 }
 ]
