@@ -131,3 +131,30 @@ Same rules, signal and parameters as H2 (w = 0.623, k = 1.21), no refitting, app
 PGA Tour round-leader market from 2026-12-01 on, using live-recorded ESPN leaderboards and
 Kalshi order books (fills checked against recorded depth, decisions within 5 minutes of a
 scoring update instead of hourly). Evaluated after 60 event-rounds with the H2 pass criteria.
+
+## H3 / H3b: trading Kalshi tournament-winner markets (registered 2026-11-28)
+
+Registered before any winner-market P&L was computed. (The winner log-loss result, blend vs the
+sharpened market +0.058 nats on 2026 with CI -0.011 .. +0.136, is known: this is a lower-prior
+test than H2.)
+
+**Data.** Kalshi winner markets (`KXPGATOUR` and the 2025 majors series), hourly candles, the
+snapshots of `scripts/compare_market.py`. **Fit = 2025 events, test = 2026 events.**
+
+**Signal.** Blend = power-de-vigged mid^(1 - w) x winner simulator v2^w, w = 0.698 (fitted on
+2025 by log loss). Placebos: market itself, sharpened market (k = 1.133, fitted on 2025), the
+blend with the simulator one hour stale, the simulator alone.
+
+**Rules.** Identical to H2 (edge >= 1c after fees, 0.25 Kelly multi-outcome, at most 50 %
+deployed, next-hour fills capped at 25 % of that hour's volume, taker fee on every fill, fresh
+bankroll per **event**). Two exit policies, both reported:
+* **H3 (hold):** sell only when the edge has flipped (p < bid - fee - 1c), as in H2.
+* **H3b (take profit on convergence):** additionally sell a held YES as soon as the bid is at or
+  above the model probability (bid >= p), and a held NO when 1 - ask >= 1 - p; the position can
+  be re-entered later if the edge test passes again.
+
+**Metric and pass criteria** as H2 (G per event, bootstrap CI over events, test half decides,
+$1,000 and $10,000).
+
+**Exploratory only (not a test):** the H3b exit applied to the H2 round-leader backtest; its test
+half has already been seen for H2, so it is reported as descriptive.
