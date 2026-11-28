@@ -160,7 +160,10 @@ def fill_par(holes: pd.DataFrame) -> pd.DataFrame:
             return x.mode().iloc[0] if len(x) else np.nan
         by_round = h.groupby(["event_id", "round", "hole"]).par.transform(mode)
         by_hole = h.groupby(["event_id", "hole"]).par.transform(mode)
-        h.loc[miss, "par"] = by_round[miss].fillna(by_hole[miss])
+        fill = by_round[miss].fillna(by_hole[miss])
+        # only a plausible "OTHER" (3 or more over par); 0-stroke placeholder rows stay unscored
+        fill = fill[h.loc[miss, "strokes"] - fill >= 3]
+        h.loc[fill.index, "par"] = fill
     return h
 
 
