@@ -6,3 +6,4 @@ __pycache__/
 data/raw/datagolf/
 data/tmp/
 data/tmp_*.log
+data/processed/sim_grid_*
