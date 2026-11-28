@@ -1,0 +1,40 @@
+"""Hourly causal state of every player for every stroke-play event with tee times (2016+).
+
+usage: python -m scripts.build_snapshots   -> data/processed/snapshots_1h.parquet
+"""
+from __future__ import annotations
+
+import pandas as pd
+
+from pgasim.data.snapshots import EventData, hole_times, snapshot_table
+from pgasim.http import REPO
+
+P = REPO / "data" / "processed"
+
+
+def main() -> None:
+    ev = pd.read_parquet(P / "events.parquet")
+    rounds = pd.read_parquet(P / "rounds.parquet")
+    holes = pd.read_parquet(P / "holes.parquet")
+    res = pd.read_parquet(P / "results.parquet")
+    ev = ev[(ev.season >= 2016) & (ev.scoring == "Medal") & ev.has_holes]
+    parts = []
+    for _, e in ev.iterrows():
+        r = rounds[rounds.event_id == e.event_id]
+        h = holes[holes.event_id == e.event_id]
+        rs = res[res.event_id == e.event_id]
+        if r.tee_time.notna().mean() < 0.9 or rs.position_display.eq("1").sum() != 1:
+            continue
+        n_rounds = int(r[r.is_playoff != True]["round"].max())  # noqa: E712
+        ed = EventData(e.event_id, hole_times(r, h), rs, n_rounds)
+        if ed.holes.empty:
+            continue
+        parts.append(snapshot_table(ed))
+    df = pd.concat(parts, ignore_index=True)
+    df.to_parquet(P / "snapshots_1h.parquet", index=False)
+    print(f"snapshots: {len(df):,} rows, {df.event_id.nunique()} events, "
+          f"{df.groupby('event_id').time.nunique().median():.0f} snapshots per event")
+
+
+if __name__ == "__main__":
+    main()

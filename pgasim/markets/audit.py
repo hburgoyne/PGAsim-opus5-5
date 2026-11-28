@@ -74,3 +74,20 @@ def power_devig(p: np.ndarray, target: float = 1.0) -> np.ndarray:
 def linear_devig(p: np.ndarray, target: float = 1.0) -> np.ndarray:
     p = np.asarray(p, float)
     return p / p.sum() * target
+
+
+def quote_grid(c: pd.DataFrame, event_ticker: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Hourly bid and ask for every market of an event, carried forward (Kalshi omits candles for
+    hours in which nothing changed). Quotes that are not usable are set to NaN:
+    no ask (>= $1), or no bid while the ask is above 5c (placeholder listings such as 0/49c).
+    """
+    x = c[c.event_ticker == event_ticker]
+    if x.empty:
+        return pd.DataFrame(), pd.DataFrame()
+    bid = x.pivot_table(index="time", columns="ticker", values="bid_close", aggfunc="last")
+    ask = x.pivot_table(index="time", columns="ticker", values="ask_close", aggfunc="last")
+    idx = pd.date_range(bid.index.min(), bid.index.max(), freq="h")
+    bid = bid.reindex(idx).ffill()
+    ask = ask.reindex(idx).ffill()
+    bad = (ask >= 1) | ((bid <= 0) & (ask > 0.05)) | bid.isna() | ask.isna()
+    return bid.mask(bad), ask.mask(bad)
