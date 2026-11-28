@@ -49,3 +49,47 @@ Descriptive only, not a finding: the top-5 book's cost fell through 2026 and was
 from July on. Low prior. Same rule as H1, applied to every PGA Tour event that starts after
 2026-11-28, using prices recorded live (order book, not hourly candles) so fills can be checked.
 Evaluated once 20 events have been recorded; same pass criteria as H1.
+
+## H2: Trading Kalshi round-leader markets with the model blend (registered 2026-11-28)
+
+Registered after the log-loss gate (docs/MODEL.md section 3c) and **before any P&L was
+computed**. All knobs are fixed here from the F1 protocol or from the fit half; none is chosen by
+P&L.
+
+**Data.** Kalshi `KXPGAR1LEAD`, `KXPGAR2LEAD`, `KXPGAR3LEAD`, 2026, hourly candles. Snapshots
+and players as in `scripts/compare_round_leader.py`. Fit half = event-rounds of events starting
+before 2026-07-01; **test half = events from 2026-07-01** (45 event-rounds in the log-loss test).
+
+**Signal.** Blend = power-de-vigged mid^(1 - w) x hole-simulator^w, renormalised over alive
+players, w = 0.623 (fitted on the fit half by log loss).
+
+**Decisions** at each hourly snapshot t during the round (and 1 h before it), on the hour-t
+candle close quotes, for each player market with a quote:
+* Buy YES at the ask if p - ask - fee(ask) >= 0.01; buy NO at 1 - bid if
+  (1 - p) - (1 - bid) - fee(1 - bid) >= 0.01. fee(P) = Kalshi's quadratic taker fee
+  0.07 x C x P x (1 - P), rounded up to the cent per order.
+* Size: 0.25 x the multi-outcome Kelly position (maximising expected log wealth over "which
+  player leads", given current holdings), positions only on markets passing the edge test, total
+  cost of open positions at most 50 % of the event-round bankroll. Orders are for the difference
+  between target and held contracts (no fractional contracts).
+* Exit: sell a held YES at the bid if p < bid - fee(bid) - 0.01 (edge flipped); same for NO.
+  Otherwise hold to settlement (tied leaders: YES pays 1/N rounded down to the cent).
+
+**Execution.** Each order is a limit at the hour-t quote. It fills only if the next hour's candle
+trades through it (ask low <= limit for buys, bid high >= limit for sells), at the limit, for at
+most 25 % of that market's volume in that next hour. Taker fee charged on every fill. No order
+can use information after t.
+
+**Bankroll.** $1,000 fresh per event-round (also reported at $10,000 for capacity).
+
+**Metric.** G = mean over event-rounds of ln(1 + R), R = event-round return on the bankroll.
+Bootstrap 95 % CI over event-rounds. Reported for the fit half and the test half; the test half
+is the decision.
+
+**Placebos** (same rules, different signal): (a) the market itself (power-de-vigged mid; must be
+<= ~0), (b) the sharpened market p^k, k = 1.21 (fitted on the fit half), (c) the blend with the
+simulator one hour stale, (d) the simulator alone.
+
+**Pass (test half):** G > 0 with the bootstrap lower bound > 0; G above every placebo; still
+positive after dropping the best event-round; the ledger reconciles (cash + settled payouts =
+final bankroll, to the cent).
