@@ -1,6 +1,7 @@
 # Model: skill ratings + tournament simulator
 
-Status 2026-11-28: v1 (round-level Gaussian simulator). Reproduce:
+Status 2026-11-28: winner simulator v2 (round-level, all-tour + OWGR ratings) and a hole-by-hole
+round simulator for round-leader markets. Reproduce:
 
 ```bash
 python -m scripts.tune_skill                 # optional: retune rating parameters on 2012-2020
@@ -133,14 +134,65 @@ Checks:
 
 Neither check is proof. The clean test is forward: live recordings of ESPN and Kalshi together.
 
+## 3b. v2 results (all-tour + OWGR ratings, today's conditions)
+
+`SIM_TAG=v2 SIM_DELTA_K=150 python -m scripts.eval_sim 2016 2026`, then
+`python -m scripts.compare_market v2` (blend weight and sharpening fitted on 2025, 2026 scored
+once):
+
+| | 2016-2023 (356) | 2024-2026 (131) | Kalshi 2025 (33) | Kalshi 2026 (39) |
+|---|---|---|---|---|
+| B1 pre-tournament only | 3.858 | 4.027 | | |
+| Simulator v1 | | 2.763 | 2.555 | 2.661 |
+| Simulator v2 | 2.639 | **2.690** | 2.543 | 2.666 |
+| Market / sharpened | | | 2.655 / 2.641 | 2.649 / 2.637 |
+| Blend v2 (w = 0.70) | | | 2.435 | **2.579** |
+
+v2 blend vs market on 2026: +0.070 (CI +0.019 .. +0.127); vs the sharpened market +0.058
+(CI -0.011 .. +0.136), still not significant against the placebo. The better ratings help most
+for weak and new players and so move winner probabilities little. **The market keeps a ~0.15-nat
+edge before the event** (2026: 3.86 vs 4.02); our pre-tournament probabilities are well
+calibrated (best sharpening exponent 1.08, gain 0.0035), so the gap is information (likely
+strokes-gained categories, course fit, news), not calibration. Tuning the ratings directly on
+pre-tournament winner log loss gained only 0.006 nats (round SD 2.61 instead of 2.8; not adopted
+yet).
+
+## 3c. Round-leader markets: the first signal that passes the log-loss gate
+
+`python -m scripts.eval_round_leader 2026 2026 hourly` then
+`python -m scripts.compare_round_leader`. Hourly snapshots during each round (and 1 h before it),
+Kalshi round-leader mids power-de-vigged, dead-heat cross-entropy per (event, round) averaged
+over snapshots. Blend weight and the sharpening exponent are fitted on events before 2026-07-01
+and scored on the rest (split fixed before the first run). Tournaments are mapped through the
+winner market's code (an earlier date-based mapping matched some round-1 markets to the previous
+week's event; fixed before these results).
+
+| Period | Event-rounds | Market | Sharpened (k = 1.21) | Hole simulator | Blend (w = 0.62) |
+|---|---|---|---|---|---|
+| Jan-Jun 2026 (fit) | 49 | 2.031 | 1.999 | **1.833** | 1.880 |
+| Jul-Nov 2026 (test) | 45 | 2.074 | 2.059 | 2.098 | **1.981** |
+
+Test, by round: R1 leader 2.885 / 2.919 / **2.804** (market / sim / blend, 15 event-rounds),
+R2 1.841 / 1.932 / **1.778** (16), R3 1.471 / 1.407 / **1.332** (14).
+**Blend vs sharpened market on the test half: +0.078 nats (95 % CI +0.027 .. +0.138), better in
+62 % of event-rounds**; vs the raw market +0.093 (CI +0.044 .. +0.146).
+
+Timing check (lead-lag of hourly logit changes, players with p > 2 %): market change vs
+simulator change in the same hour 0.585, previous hour -0.002, next hour 0.246. The market leads
+the simulator slightly, so the estimated hole times are not early and there is no sign of
+look-ahead.
+
+These markets are large (round-1 leader 346M contracts in 2026, round 2 89M, round 3 51M) and
+appear less efficient than the winner market. Caveats: one season, 45 test event-rounds, hourly
+closes (no order book), no fees or execution yet. This is the candidate for the first
+pre-registered strategy round.
+
 ## 4. Next steps
 
-1. **Pre-tournament skill** is where the market is ahead (0.2 nats before R1): recency /
-   form weighting, course history and course fit, strokes-gained categories (not in ESPN), LIV
-   players' ratings at majors, field-strength checks.
-2. **Hole-by-hole simulator** with wave / weather shocks (wave effects SD ~0.85 strokes per round,
-   `docs/MARKET_AUDIT.md` section 6) and par-3/4/5 scoring distributions; needed for top-N ties,
-   round-leader and matchup markets.
-3. Price top-N / make-cut / matchups from the same simulations and compare with those books.
-4. Then phase 3: port the F1 trading backtester; pre-registered strategy round on 2026 with the
-   blend as the signal; placebos (market on itself, sharpened market, stale model).
+1. **Phase 3 on round-leader markets:** pre-register a strategy (signal = blend, fitted on
+   Jan-Jun 2026), port the F1 backtester with Kalshi fees and limit-order execution, placebos
+   (market on itself, sharpened market, stale model). Then live paper trading.
+2. **Pre-tournament skill** is still where the market is ahead for winners (~0.15 nats): course
+   history and fit, form, and the information that strokes-gained categories carry.
+3. Price top-N / make-cut / head-to-heads / 3-balls with the hole simulator and compare with
+   those books (the same machinery as round leaders).
