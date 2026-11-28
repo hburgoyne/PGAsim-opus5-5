@@ -150,8 +150,10 @@ def build(league: str = "pga") -> dict[str, pd.DataFrame]:
 
 def fill_par(holes: pd.DataFrame) -> pd.DataFrame:
     """ESPN labels triple bogey or worse as scoreType "OTHER" (no to-par value), so par cannot be
-    derived from that hole's own record. Take the hole's par from the other players' scores on the
-    same hole (same round first, for multi-course events), so the hole is kept with its strokes."""
+    derived from that hole's own record. Take the most common par of the other players on the same
+    (event, round, hole), else (event, hole), and accept it only if the hole is at least 3 over it.
+    At rotation (multi-course) events one round mixes courses, so the par can be another course's;
+    the >= 3 guard limits that."""
     h = holes.copy()
     miss = h.par.isna() & h.strokes.notna()
     if miss.any():

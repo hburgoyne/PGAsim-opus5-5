@@ -255,7 +255,9 @@ class LiveFeed:
         pars = {h["number"]: int(h["shotsToPar"]) for h in (courses[0].get("holes", []) if courses else [])}
         if len(holes) and holes.par.isna().any():
             known = holes.dropna(subset=["par"]).groupby("hole").par.agg(lambda x: x.mode().iloc[0])
-            holes["par"] = holes.par.fillna(holes.hole.map(pars)).fillna(holes.hole.map(known))
+            cand = holes.hole.map(pars).fillna(holes.hole.map(known))
+            ok = holes.par.isna() & (holes.strokes - cand >= 3)        # as fill_par: "OTHER" only
+            holes.loc[ok, "par"] = cand[ok]
             holes = holes.dropna(subset=["par"])
         if self.event is not None and len(self.event.pars) < 18 and len(pars) >= 18:
             self.event.pars = pars           # first leaderboard had no course: take it when it appears

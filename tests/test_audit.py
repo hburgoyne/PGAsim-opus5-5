@@ -32,3 +32,10 @@ def test_phase_of():
     times = pd.Series(pd.to_datetime(["2026-01-01 11:00", "2026-01-01 13:00",
                                       "2026-01-02 13:00"], utc=True))
     assert list(phase_of(times, starts)) == ["pre", "R1", "R2"]
+
+
+def test_quote_grid_keeps_bid_only_quotes():
+    c = pd.DataFrame(dict(event_ticker="E", ticker="A", time=pd.to_datetime(
+        ["2026-01-01 10:00", "2026-01-01 11:00"], utc=True), bid_close=[0.10, 0.95], ask_close=[0.12, 1.0]))
+    bid, ask = quote_grid(c, "E")
+    assert bid.iloc[-1]["A"] == 0.95 and ask.iloc[-1]["A"] == 1.0     # not masked, not the 10:00 quote

@@ -107,8 +107,10 @@ def linear_devig(p: np.ndarray, target: float = 1.0) -> np.ndarray:
 
 def quote_grid(c: pd.DataFrame, event_ticker: str) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Hourly bid and ask for every market of an event, carried forward (Kalshi omits candles for
-    hours in which nothing changed). Quotes that are not usable are set to NaN:
-    no ask (>= $1), or no bid while the ask is above 5c (placeholder listings such as 0/49c).
+    hours in which nothing changed). Quotes that are not usable are set to NaN: no bid and no
+    ask, or no bid while the ask is above 5c (placeholder listings such as 0/49c). A bid with no
+    ask (ask $1) is kept: it is the market saying the player has (nearly) won, and masking it
+    carried an older, much lower mid forward exactly then (review 2026-11-28).
     """
     x = c[c.event_ticker == event_ticker]
     if x.empty:
@@ -118,5 +120,5 @@ def quote_grid(c: pd.DataFrame, event_ticker: str) -> tuple[pd.DataFrame, pd.Dat
     idx = pd.date_range(bid.index.min(), bid.index.max(), freq="h")
     bid = bid.reindex(idx).ffill()
     ask = ask.reindex(idx).ffill()
-    bad = (ask >= 1) | ((bid <= 0) & (ask > 0.05)) | bid.isna() | ask.isna()
+    bad = ((ask >= 1) & (bid <= 0)) | ((bid <= 0) & (ask > 0.05)) | bid.isna() | ask.isna()
     return bid.mask(bad), ask.mask(bad)

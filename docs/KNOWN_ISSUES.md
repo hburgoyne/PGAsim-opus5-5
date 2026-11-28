@@ -30,9 +30,10 @@ were found deliberately.
    after the event, and a player who goes on to lead always trades, so pre-round 100 % of leaders
    have candles against 39 % of non-leaders at sim probability <= 0.2 %. De-vigging over the quoted
    set inflates the market's p(leader); the blend gets the same boost (blend vs sharpened stays
-   fair), but simulator-alone vs market comparisons are tilted towards the market. An H2 re-run
-   with a causal universe (tradeable once cumulative volume by t exceeds 100) gave test +1.50 %
-   against +1.39 %: not material for H2.
+   fair), but simulator-alone vs market comparisons are tilted towards the market. A reviewer's H2
+   run with a causal universe (tradeable once cumulative volume by t exceeds 100), on the code
+   before the review fixes, gave test +1.50 % against +1.39 % on the same code: not material for
+   H2 (scratch analysis, not a committed script).
 4. **`match_events` (date + name tokens) is only reliable for winner markets** (fixed for the
    round-leader work). Round-leader markets settle on Thursday-Saturday and were sometimes matched
    to the previous week's event. All round-market code now maps through the winner market's
@@ -45,8 +46,9 @@ were found deliberately.
    hourly market vs model changes (market leads slightly; docs/MODEL.md 3, 3c). **New evidence
    (review 2026-11-28):** estimates do run ahead of the real finish at the end of rounds (John
    Deere 2026 R3: last hole estimated 21:35 UTC, the market still open at 0.50 / 0.19 / 0.29 at
-   22:00 with 30,500 contracts traded in the next hour; in 55 of 94 event-rounds the model had the
-   leader above 0.999 at the last snapshot while the market median was 0.92). The backtest and the
+   22:00 with 30,500 contracts traded in the next hour; before the fixes, in 55 of 94 event-rounds
+   the model had the leader above 0.999 at the last snapshot while the market's median was 0.92;
+   in the rebuilt table 45 of 101, market median 0.94 (reviewers' counts)). The backtest and the
    engine no longer decide once the estimated state has the round finished (#33). And the
    round-leader edge needs the latest hour of hole data: with the simulator one hour stale the
    log-loss gain is -0.012 (CI -0.069 .. +0.051) and the trading edge negative (MODEL.md 3c,
@@ -125,7 +127,7 @@ were found deliberately.
     `HistoricalFeed.frame` never exposing holes after `t`.
 26. **Regenerating `market_panel_1h` moves the market-comparison numbers slightly** (accepted;
     after the 2026-11-28 review the panel has 37 + 43 events and the 2025-fitted blend weight is
-    0.716).
+    0.709).
     The panel is rebuilt by `scripts.audit_markets` from the current candles and snapshots; after
     the leftover winner candles were fetched and the snapshot fixes, the 2026 market moved from
     2.649 to 2.659 and the fitted blend weight from 0.698 to 0.705. Pre-registered tests keep the
@@ -146,10 +148,13 @@ were found deliberately.
     from `scripts.live replay` had no `tickers`/`names` and crashed the desk; "Market traded now"
     renamed "Target market" (the engine may still skip trading, #2); chart labels readable at 400 px.
 
-## Code review 2026-11-28 (six reviewers, two rounds; fixed unless marked)
+## Code review 2026-11-28 (six reviewers, three rounds; fixed unless marked)
 
 Results before these fixes are kept in docs/PREREGISTRATION.md as registered; re-runs are appended
-there and in docs/MODEL.md 3b / 3c.
+there and in docs/MODEL.md 3b / 3c (exploratory: those test halves had been scored). Counts in
+these items that no committed script prints (e.g. 83 of 908 alerts, 18 % of rows, 70
+player-events, 1.008) come from the reviewers' scratch analyses of the pre-fix code and are
+given for orientation only.
 
 29. **Majors missing from the snapshots (fixed).** Since 2025 ESPN adds an empty R3 row for every
     missed-cut player at a major; `scripts/build_snapshots.py` required 90 % tee-time coverage over
@@ -175,7 +180,10 @@ there and in docs/MODEL.md 3b / 3c.
 32. **Triple bogey or worse dropped (fixed).** ESPN's scoreType "OTHER" has no to-par value and
     those holes were dropped (2,377 holes, 108 in 2026), understating scores and blocking
     round settlement in the engine (it then waited for the final leaderboard, so rounds did not
-    compound). `fill_par` / `LiveFeed` take the par from the course.
+    compound). `fill_par` takes the most common par of the other players on the same (event,
+    round, hole), then (event, hole), and accepts only fills at least 3 over par; `LiveFeed` takes
+    the course's par (same guard). At rotation (multi-course) events one round mixes courses, so
+    the fill can pick another course's par for that hole number; the >= 3 guard limits it.
 33. **End-of-round look-ahead in the backtest and engine (fixed, see #5).** Decisions are skipped
     once the estimated state has every alive player through the round (`round_done`,
     `Engine._in_window`); the engine also keeps to H2's window (it traded overnight and up to
@@ -218,3 +226,13 @@ there and in docs/MODEL.md 3b / 3c.
     never refreshes an entry (fetch leaderboards only after `endDate` + 1 day; 69 past markets
     still have an empty result in the cache); event 2277 has `player_id="None"` for all rows;
     replay decision times differ slightly from the backtest's (docs/LIVE.md).
+42. **Bid-only quotes were masked (fixed).** `quote_grid` treated an ask of $1 as unusable even
+    with a bid of 95-99.9c, and the hourly grid then carried an older, much lower mid forward,
+    exactly when the market had all but settled on a leader or winner (Mexico Open 2026 R1:
+    Vilips scored at 1.3 % while bid at 95c). It flattered the model against the market in
+    `compare_round_leader` (test-half gain +0.093 before this fix, +0.082 after) and slightly in
+    `audit_markets` / `compare_market`. Bid-only quotes are now kept (test in `tests/test_audit.py`).
+    The live engine still drops them (no trading on such quotes).
+43. **Live fills can reuse displayed size across minutes** (open, small): `Engine._fill_orders`
+    shares a market's available size only within one call, so orders filled on different minutes
+    can each use the same displayed size (#23).

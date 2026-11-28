@@ -3,7 +3,7 @@
 Data as of 2026-11-28. **Verdict numbers and section 1 re-run after the 2026-11-28 code review**
 (The Open matched; the 2025-26 majors back in the snapshots; non-PGA "winner" series such as the
 Asian Games and "any LIV golfer" reclassified; duplicate zero-volume Kalshi listings collapsed);
-the detailed tables in later sections are from the run before it and move only slightly
+sections 1-2 and the verdict are from that run; the detailed tables in sections 3-7 are from the run before it and move only slightly
 (`python -m scripts.audit_markets` prints all of them). (Earlier, the first version
 of this audit reported the market 18-19 % ahead of B0, which came from snapshots with a NaN bug
 that inflated B0's loss). Reproduce with `python -m scripts.audit_markets` after the fetch / build steps
@@ -20,8 +20,9 @@ above 5c) are dropped. Snapshots are causal: tied to ESPN's first tee time of ea
   1c spreads above 1c), so there is no free overround to harvest. 2025 was much looser
   (sum of mids 1.27-1.33, i.e. overpriced longshots).
 * **The market is good:** its time-averaged winner log loss is **8-10 % below the naive
-  leaderboard baseline B0** (2.66 vs 2.92 over 80 events; market better in 64 % of events,
-  event-bootstrap CI of the gap 0.09-0.43 nats, both printed by `scripts.audit_markets`). This is
+  leaderboard baseline B0** (2.61 / 2.71 vs 2.88 / 2.95 in 2025 / 2026, 80 events; market better
+  in 65 % of events, event-bootstrap CI of the gap 0.09-0.43 nats, both printed by
+  `scripts.audit_markets`). This is
   the bar for the model.
 * **A favourite-longshot bias persists:** contracts priced under 0.5c win about half as often as
   priced; favourites priced 5-50 % win somewhat more often than priced. As in F1, a
@@ -41,11 +42,11 @@ the market-only sharpened placebo on log loss, stop.
 |---|---|---|---|---|
 | Winner (`KXPGATOUR` + 2025 majors series) | 88 | 10,066 | 4,340M | 2025-02 |
 | Round 1 / 2 / 3 leader | 42 / 39 / 39 | ~4,700 each | 346M / 89M / 51M | 2026-02 |
-| Top 20 / 10 / 5 | 45 each | 5,348 each | 66M / 43M / 38M | 2026-01 |
-| Head-to-head (single-round matchups) | 1,348 | 2,696 | 25M | 2026-02 |
+| Top 20 / 10 / 5 | 45 / 46 / 45 | 5,347 / 5,505 / 5,347 | 66M / 54M / 38M | 2026-01 (top 10: 2025-07, incl. the 2025 Open's top-10 book) |
+| Head-to-head (single-round matchups) | 1,349 | 2,698 | 25M | 2026-02 |
 | Golfer round score (over/under) | 76 | 3,137 | 22M | 2026-04 |
-| Make cut | 38 | 4,907 | 17M | 2025-04 |
-| 3-balls | 1,934 | 5,802 | 11M | 2026-03 |
+| Make cut | 38 | 4,906 | 17M | 2025-04 |
+| 3-balls | 1,942 | 5,826 | 11M | 2026-03 |
 | Props (eagle, bogey-free, hole-in-one, ...) | 83 | 1,738 | 9M | 2026-02 |
 | Hole score | 45 | 2,430 | 3M | 2026-04 |
 | Round top 5 / 10 / 20, top 40, winning score, playoff, cut line, margin, 5-balls | small | | < 2M each | 2026 |
@@ -62,8 +63,8 @@ Kalshi golf was thin until the 3M Open in July 2025 (under 5M contracts per even
 
 | Season | Events | Median contracts | Median $ volume | Total $ volume |
 |---|---|---|---|---|
-| 2025 | 37 | 2.6M | $0.28M | $84M |
-| 2026 | 45 | 50M | $4.5M | $248M |
+| 2025 | 38 | 2.7M | $0.30M | $90M |
+| 2026 | 44 | 54M | $4.6M | $260M |
 
 Largest: Masters 2026 $41M, Masters 2025 $18M, U.S. Open 2026 $18M, PGA Championship 2026 $14M,
 Travelers 2026 $13M. Dollar volume = sum over hourly candles of contracts x mean trade price.

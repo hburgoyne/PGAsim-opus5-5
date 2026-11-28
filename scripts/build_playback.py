@@ -1,6 +1,7 @@
 """Replay past events through the live engine and write UI playback files.
 
 usage: python -m scripts.build_playback [season] [max_events]
+       python -m scripts.build_playback summary     (G per book from data/playback/index.json)
 Writes data/playback/index.json (one row per event, with the paper results) and
 data/playback/<event_id>.json (frames: leaderboard top 30, probabilities, alerts, books).
 """
@@ -76,5 +77,23 @@ def main(season: int, limit: int | None) -> None:
         n += 1
 
 
+def summary(split: str = "2026-07-01") -> None:
+    """Replay G = mean ln(1 + R) per settled book, round leaders and the winner shadow book,
+    by half (fit = events starting before `split`), with an event-round bootstrap 95 % CI."""
+    import numpy as np
+    rows = [dict(start=e["start"], book=k, R=v["R"])
+            for e in json.loads((OUT / "index.json").read_text()) for k, v in (e["settled"] or {}).items()]
+    d = pd.DataFrame(rows)
+    d["G"], d["half"] = np.log1p(d.R), np.where(d.start >= split, "test", "fit")
+    rng = np.random.default_rng(0)
+    for (half, w), g in d.groupby(["half", d.book == "W"]):
+        bs = [rng.choice(g.G.to_numpy(), len(g)).mean() for _ in range(5000)]
+        print(f"{half:4s} {'winner (shadow)' if w else 'round leaders':15s} n={len(g):3d} "
+              f"G={g.G.mean():+.4f} CI=[{np.percentile(bs, 2.5):+.4f}, {np.percentile(bs, 97.5):+.4f}]")
+
+
 if __name__ == "__main__":
-    main(int(sys.argv[1]) if len(sys.argv) > 1 else 2026, int(sys.argv[2]) if len(sys.argv) > 2 else None)
+    if len(sys.argv) > 1 and sys.argv[1] == "summary":
+        summary()
+    else:
+        main(int(sys.argv[1]) if len(sys.argv) > 1 else 2026, int(sys.argv[2]) if len(sys.argv) > 2 else None)

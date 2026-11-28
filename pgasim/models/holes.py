@@ -8,7 +8,7 @@ about 1 per round, the rating scale). Given m, the score distribution over -2 (e
 .. +3 (triple or worse) is read from an empirical table by par and m bin (actual scores
 are placed at their realised mean score, so E[score | m] = m and a skill gap is transmitted in
 full). Holes within a round are close to independent: per-hole SDs 0.61 / 0.65 /
-0.73 add up to a round SD of 2.80, the round-level model's.
+0.73 give a simulated round SD close to the round-level model's 2.8.
 """
 from __future__ import annotations
 
