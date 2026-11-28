@@ -87,6 +87,56 @@ the README.
 **Phase 0 comes before any modelling.** Audit the market's liquidity, spread, overround, history and
 capacity by price band and market type, and agree a go / no-go with the user.
 
+### 3.0 Order of work (learned the hard way in F1; see the F1 `docs/METHOD.md` section 3)
+F1's monetization loop was short. Most of it was spent making the backtester trustworthy, and the
+answer ("no edge") was available from a cheap log-loss check before any trading simulation. Run it in
+this order, and don't start a step until the previous one passes:
+
+1. **Market audit** (phase 0, above).
+2. **Information gate, on log loss only.** Read the market properly: power or Shin de-vig, plus
+   phase-dependent sharpening fitted out of sample. Golf's ~150-way overround will be much larger than
+   F1's 1.085, so test both de-vig methods. Then ask whether model + market beats the
+   **market-only sharpened** baseline, resampling whole events. If the CI includes 0, the model has
+   no information to sell. Stop, or change the model, before building any strategy. In F1 this check
+   (0.446 vs 0.450) settled the project.
+3. **Agree the trading metric and gates before the first P&L number.** Derive the target from a power
+   calculation, not a wish: run any reasonable strategy once, take the SD of a per-event return,
+   divide by sqrt(number of events), and the detectable edge is ~1.5-2 SE. (F1: SD 6.4 %, 44 races ->
+   SE 1.0 % -> target +1.5 % per race.) Golf has more events but fat-tailed outcomes, so compute it
+   rather than copying F1's figure.
+4. **Validate the harness.** Each of these must pass before any strategy number is taken seriously:
+   * **null placebo ≈ 0:** trading on the market's own (de-vigged) price, separately for each market
+     type (winner, top-N, H2H, make-cut);
+   * **books reconcile on every event:** cash + positions = payoff ledger, as an assertion in the code.
+     Cross-market strategies need one ledger over the joint outcome (finishing positions), not one per
+     series;
+   * **fees verified** from the venue's API (`/series/{ticker}` `fee_type`) and docs: per-order
+     rounding, maker vs taker, per series;
+   * **causal quotes:** the decision uses only candles or order-book states already closed or seen;
+   * **execution can't fill at a worse price than the alert:** a limit at the alert price, filled only
+     at or better than that after the reaction delay. Paying "whatever the price is after the delay"
+     cost F1's null placebo 5 % per race;
+   * **read the trade log of the worst event** before trusting the aggregates.
+
+   During this step, results swing for harness reasons alone (F1: -4.2 % -> -2.2 % -> +3.3 % -> +0.55 %
+   per race). **Treat any big improvement as a bug until a placebo and a reconciliation say
+   otherwise.** F1's +3.3 % was a bookkeeping bug.
+5. **Pre-registered strategy rounds** (one candidate each, at most ~4), with placebos and sensitivity
+   sweeps used as plateau checks only.
+6. **Live paper trading** on new events, which is the only clean test once the history has been
+   examined.
+
+**Anti-patterns from F1's first, ad-hoc phase (don't repeat them):**
+* ROI per dollar staked as the metric. It rewards trading less and ignores sizing and variance. Use
+  log growth per event.
+* A 72-combination rule grid chosen by P&L on one season. It scored -1.1 % on the next.
+* Segment pockets found by slicing P&L over all events ("favourites mid/late +15-27 %"). Once seen,
+  they can only be tested on future events.
+* Comparing the model with linearly normalised mids. The overround deflated favourites by ~8 %, and
+  produced a false "model beats market" finding.
+* Charging a minimum fee per contract instead of per order. This made longshots look hopeless for
+  the wrong reason.
+
 **To agree with the user before the first strategy round** (`docs/TRADING_METRIC.md`; port the F1
 version):
 * **Metric:** log bankroll growth per event, G = mean ln(1 + R_event). Use a fresh bankroll per event,
