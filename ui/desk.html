@@ -103,7 +103,7 @@ ul.alerts .txt { font-size: 13px; }
     </div>
     <div class="stats">
       <div class="stat"><b class="num" id="st-bank">–</b><span>Paper bankroll (round leaders)</span></div>
-      <div class="stat"><b class="num" id="st-round">–</b><span>Market traded now</span></div>
+      <div class="stat"><b class="num" id="st-round">–</b><span>Target market</span></div>
       <div class="stat"><b class="num" id="st-open">–</b><span>Open positions</span></div>
       <div class="stat"><b class="num" id="st-wbank">–</b><span>Winner shadow book</span></div>
     </div>
@@ -134,7 +134,7 @@ ul.alerts .txt { font-size: 13px; }
           <tbody></tbody>
         </table>
       </div>
-      <div class="legend">Kalshi = de-vigged mid price. Blend = market and simulator combined (the trading signal). Edge = blend minus Kalshi in percentage points; green means the model rates the player above the market. Top 10 and cut are simulator probabilities. ● = position held.</div>
+      <div class="legend">Kalshi = de-vigged mid price. Blend = market and simulator combined (the trading signal). Edge = blend minus Kalshi in percentage points; green means the model rates the player above the market. Top 10 and cut are simulator probabilities. Grey italic with * = no Kalshi quote, simulator only (no signal). ● = round-leader position held (winner shadow book not included).</div>
     </section>
     <section class="card">
       <h2>Win probability <small>blend, top players at this moment</small></h2>
@@ -191,13 +191,23 @@ async function loadEvent(id) {
   render();
 }
 
-async function tryLive() {
+// Live state older than this is a leftover from an earlier event: ignore it at start-up.
+const LIVE_MAX_AGE_MS = 6 * 3600e3, LIVE_STALE_MS = 3 * 60e3;
+async function tryLive(initial = true) {
+  let ok = false;
   try {
     const st = await getJSON("live_state.json");
-    S.ev = fromLiveState(st); S.mode = "live"; S.i = 0; $("scrub").max = 0; render();
-    setTimeout(tryLive, 30000);
-    return true;
-  } catch (e) { return false; }
+    const age = Date.now() - new Date(st.time);
+    if (!(initial && age > LIVE_MAX_AGE_MS) && (initial || S.mode === "live")) {
+      S.ev = fromLiveState(st); S.mode = "live"; S.i = 0; S.liveFail = 0; $("scrub").max = 0; render();
+      ok = true;
+    }
+  } catch (e) {
+    if (!initial && S.mode === "live") { S.liveFail = (S.liveFail || 0) + 1; render(); }
+  }
+  // keep polling through failed or half-written reads once live; stop only if the user left live mode
+  if ((ok && initial) || (!initial && S.mode === "live")) setTimeout(() => tryLive(false), 30000);
+  return ok;
 }
 
 // ---------- render ----------
@@ -209,7 +219,10 @@ function render() {
   $("ev-name").textContent = S.ev.name;
   $("mode").textContent = S.mode === "live" ? "Live" : S.mode === "file" ? "Saved state" : "Playback";
   $("mode").className = "mode" + (S.mode === "live" ? " live" : "");
-  $("ev-sub").textContent = S.mode === "live" ? "Paper trading only · updates every minute" :
+  const liveAge = S.mode === "live" ? Date.now() - new Date(f.t) : 0;
+  $("ev-sub").textContent = S.mode === "live" ?
+    (liveAge > LIVE_STALE_MS || S.liveFail ? `STALE: last update ${Math.round(liveAge / 60e3)} min ago` +
+      (S.liveFail ? ` · ${S.liveFail} failed polls` : "") + " · paper trading only" : "Paper trading only · updates every minute") :
     `Replay of ${S.ev.frames.length} hourly frames · engine run on recorded prices`;
   $("time").textContent = fmtTime(f.t);
   $("st-bank").textContent = money(f.bank);
@@ -217,10 +230,11 @@ function render() {
   $("st-round").textContent = f.f ? "Final" : f.r ? "R" + f.r + " leader" : "–";
   const held = new Set();
   let nOpen = 0;
-  for (const b of Object.values(f.books || {})) {
-    if (b.settled) continue;
-    for (const [m, n] of Object.entries(b.yes || {})) { if (n) { nOpen++; held.add(S.ev.tickers[m]); } }
-    for (const [m, n] of Object.entries(b.no || {})) { if (n) { nOpen++; held.add(S.ev.tickers[m]); } }
+  // only the traded round-leader books; the winner book (W) is a shadow book shown separately
+  for (const [k, b] of Object.entries(f.books || {})) {
+    if (b.settled || k === "W") continue;
+    for (const [m, n] of Object.entries(b.yes || {})) { if (n) { nOpen++; held.add(S.ev.tickers?.[m]); } }
+    for (const [m, n] of Object.entries(b.no || {})) { if (n) { nOpen++; held.add(S.ev.tickers?.[m]); } }
   }
   $("st-open").textContent = nOpen;
   $("rl-head").textContent = f.r ? `Round ${f.r} leader` : "Round leader";
@@ -233,6 +247,13 @@ function edgeChip(b, m) {
   const cls = d >= 1 ? "up" : d <= -1 ? "dn" : "flat";
   const txt = Math.abs(d) < 0.05 ? "0.0" : (d > 0 ? "+" : "") + d.toFixed(1);
   return `<span class="chip ${cls} num">${txt}</span>`;
+}
+
+// With no market quote there is no blend (and no signal): show the simulator value, marked.
+function blendCell(b, m) {
+  if (b != null) return `<td class="num">${pct(b)}</td>`;
+  if (m == null) return `<td class="num dim">–</td>`;
+  return `<td class="num dim" title="No market quote: simulator only, not a trading signal"><i>${pct(m)}*</i></td>`;
 }
 
 function renderBoard(f, held) {
@@ -251,8 +272,8 @@ function renderBoard(f, held) {
       <td class="score num ${tp < 0 ? "under" : ""}">${par(tp)}</td>
       <td class="num dim">${thru}</td>
       <td class="num ${r[C.today] < 0 ? "under" : ""}">${r[C.holes] ? par(r[C.today]) : "–"}</td>
-      <td class="num dim">${pct(r[C.rl_market])}</td><td class="num">${pct(r[C.rl_blend] ?? r[C.rl_model])}</td><td>${edgeChip(r[C.rl_blend], r[C.rl_market])}</td>
-      <td class="num dim">${pct(r[C.win_mkt])}</td><td class="num">${pct(r[C.win_blend] ?? r[C.win])}</td><td>${edgeChip(r[C.win_blend], r[C.win_mkt])}</td>
+      <td class="num dim">${pct(r[C.rl_market])}</td>${blendCell(r[C.rl_blend], r[C.rl_model])}<td>${edgeChip(r[C.rl_blend], r[C.rl_market])}</td>
+      <td class="num dim">${pct(r[C.win_mkt])}</td>${blendCell(r[C.win_blend], r[C.win])}<td>${edgeChip(r[C.win_blend], r[C.win_mkt])}</td>
       <td class="num dim">${pct(r[C.top10])}</td><td class="num dim">${pct(r[C.make_cut])}</td></tr>`;
   }).join("");
   $("lb-note").textContent = `${rows.length} shown · ${S.mode === "live" ? "live" : "frame " + (S.i + 1) + " of " + S.ev.frames.length}`;
@@ -263,7 +284,7 @@ function renderChart(f) {
   const box = $("chart"), keys = $("keys");
   if (hist.length < 2) { box.innerHTML = `<div class="empty">The chart fills in as the event is played.</div>`; keys.innerHTML = ""; return; }
   const top = f.p.slice().sort((a, b) => (b[C.win_blend] ?? b[C.win] ?? 0) - (a[C.win_blend] ?? a[C.win] ?? 0)).slice(0, 6);
-  const W = 720, H = 240, L = 40, R = 10, T = 10, B = 26;
+  const W = box.clientWidth && box.clientWidth < 560 ? 400 : 720, H = W < 720 ? 200 : 240, L = 40, R = 10, T = 10, B = 26;
   const t0 = new Date(hist[0].time), t1 = new Date(hist[hist.length - 1].time);
   const span = Math.max(1, t1 - t0);
   let ymax = 0;
@@ -299,8 +320,8 @@ function renderAlerts(f) {
   $("al-note").textContent = list.length ? `${list.length} up to now` : "";
   $("alerts").innerHTML = list.length ? list.map(a => {
     const st = String(a.status || "");
-    const cls = st.startsWith("filled") ? "filled" : st === "expired" ? "expired" : "open";
     const shown = S.mode === "live" ? st : (new Date(a.time) < now ? st : "open");
+    const cls = shown.startsWith("filled") ? "filled" : shown === "expired" ? "expired" : "open";
     return `<li><div class="meta"><span>${esc(fmtTime(a.time))}</span><span>${esc(a.book)}</span><span class="tag ${cls}">${esc(shown)}</span></div><div class="txt">${esc(a.text)}</div></li>`;
   }).join("") : `<li class="empty">No signals yet. Orders appear when the blend beats the Kalshi quote by at least 1c after fees.</li>`;
 }
@@ -364,12 +385,13 @@ $("file").addEventListener("change", async e => {
 });
 
 (async () => {
-  if (await tryLive()) return;
-  try { S.index = await getJSON("playback/index.json"); } catch (e) { $("ev-sub").textContent = "No playback data found next to this page."; return; }
+  const live = await tryLive();      // playback stays reachable from the selector in live mode too
+  try { S.index = await getJSON("playback/index.json"); }
+  catch (e) { if (!live) $("ev-sub").textContent = "No playback data found next to this page."; return; }
   $("ev-select").innerHTML = S.index.slice().reverse().map(e => `<option value="${esc(e.id)}">${esc(e.start)} · ${esc(e.name)}</option>`).join("");
   renderSeason();
   const first = S.index[S.index.length - 1];
-  if (first) { await loadEvent(first.id); S.i = Math.floor(S.ev.frames.length * 0.6); $("scrub").value = S.i; render(); }
+  if (first && !live) { await loadEvent(first.id); S.i = Math.floor(S.ev.frames.length * 0.6); $("scrub").value = S.i; render(); }
 })();
 })();
 </script>

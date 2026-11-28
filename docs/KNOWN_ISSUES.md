@@ -113,3 +113,15 @@ were found deliberately.
 27. **`scripts/` imports from each other** (`compare_round_leader` and `backtest_winner` import
     from `audit_markets`; `eval_round_leader` from `eval_sim`; `live` and `backtest_winner` from
     `build_playback` / `backtest_round_leader`). Shared helpers belong in `pgasim/` (open, refactor).
+
+## Review fixes (2026-11-28)
+
+28. **Desk UI (fixed):** live polling stopped for good after one failed read and the page kept
+    saying "Live" (now it keeps polling, shows `STALE` with the state's age and failed polls, and
+    `scripts.live` writes `ui/live_state.json` atomically); a leftover live state older than 6 h no
+    longer hides playback, and the event selector loads in live mode too; signal tags in playback
+    were coloured by their final status before the fill was known (look-ahead in the display); the
+    open-position count and ● marker included the winner shadow book; "Blend" showed the simulator
+    value without saying so when there is no Kalshi quote (now grey italic with *); playback files
+    from `scripts.live replay` had no `tickers`/`names` and crashed the desk; "Market traded now"
+    renamed "Target market" (the engine may still skip trading, #2); chart labels readable at 400 px.

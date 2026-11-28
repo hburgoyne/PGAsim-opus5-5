@@ -69,7 +69,9 @@ def engine_loop(event_dir: Path, every: int, stop: threading.Event) -> None:
             tmp = event_dir / "state.json.tmp"
             tmp.write_text(json.dumps(st, separators=(",", ":")))
             tmp.replace(event_dir / "state.json")
-            shutil.copyfile(event_dir / "state.json", UI / "live_state.json")
+            ui_tmp = UI / "live_state.json.tmp"     # atomic, so the UI never reads a half-written file
+            shutil.copyfile(event_dir / "state.json", ui_tmp)
+            ui_tmp.replace(UI / "live_state.json")
             (event_dir / "paper_state.json").write_text(json.dumps(
                 dict(bankroll=eng.s.bankroll, winner_bankroll=eng.s.winner_bankroll, settled=eng.s.settled,
                      alerts=eng.s.alerts), indent=1))
@@ -124,9 +126,16 @@ def replay(event_dir: Path) -> None:
     ts = feed.times()
     f0 = feed.frame(ts[0])
     eng = Engine(feed, current_ratings(f0.players.player_id.tolist(), f0.event.start), n_sims=1000)
-    frames = [compact(eng.step(feed.frame(t))) for t in ts]
+    frames, tick, names = [], {}, {}
+    for t in ts:
+        fr = feed.frame(t)
+        if len(fr.quotes):           # the UI needs ticker -> player and player -> name (as build_playback)
+            tick.update(zip(fr.quotes.ticker, fr.quotes.player_id.astype(str)))
+        names.update(zip(fr.players.player_id.astype(str), fr.players.name))
+        frames.append(compact(eng.step(fr)))
     out = REPO / "data" / "playback" / f"live_{event_dir.name}.json"
     out.write_text(json.dumps(dict(id=event_dir.name, name=f0.event.name, cols=COLS, frames=frames,
+                                   tickers=tick, names=names,
                                    alerts=eng.s.alerts, history=eng.s.history), separators=(",", ":")))
     print("wrote", out, {k: v["R"] for k, v in eng.s.settled.items()})
 
