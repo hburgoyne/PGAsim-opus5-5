@@ -50,21 +50,22 @@ def _main_competition(e: dict) -> dict | None:
     return best if n_best >= 10 else None
 
 
-def _calendar_index() -> dict[str, dict]:
+def _calendar_index(root: str = "espn") -> dict[str, dict]:
     idx = {}
-    for f in sorted(glob.glob(str(RAW / "espn" / "calendar" / "*.json.gz"))):
+    for f in sorted(glob.glob(str(RAW / root / "calendar" / "*.json.gz"))):
         season = int(Path(f).name.split(".")[0])
         for ev in read_cache(Path(f)) or []:
             idx[str(ev["id"])] = dict(ev, season=season)
     return idx
 
 
-def build() -> dict[str, pd.DataFrame]:
-    cal = _calendar_index()
+def build(league: str = "pga") -> dict[str, pd.DataFrame]:
+    root = "espn" if league == "pga" else f"espn_{league}"
+    cal = _calendar_index(root)
     ev_rows, res_rows, rnd_rows, hole_rows = [], [], [], []
     for eid, c in cal.items():
-        lb = read_cache(RAW / "espn" / "leaderboard" / f"{eid}.json.gz")
-        sb = read_cache(RAW / "espn" / "holes" / f"{eid}.json.gz")
+        lb = read_cache(RAW / root / "leaderboard" / f"{eid}.json.gz")
+        sb = read_cache(RAW / root / "holes" / f"{eid}.json.gz")
         if not lb or not lb.get("events"):
             continue
         e = lb["events"][0]
@@ -124,9 +125,11 @@ def build() -> dict[str, pd.DataFrame]:
                                           order=k + 1, hole=h.get("period"), strokes=strokes,
                                           par=par))
     events = pd.DataFrame(ev_rows)
+    events["tour"] = league
     results = pd.DataFrame(res_rows)
     rounds = pd.DataFrame(rnd_rows)
-    holes = pd.DataFrame(hole_rows)
+    holes = pd.DataFrame(hole_rows, columns=["event_id", "player_id", "round", "order", "hole",
+                                             "strokes", "par"])
     # ESPN sometimes adds empty placeholder periods (302, 402, 501, ...): drop them
     rounds = rounds[rounds["round"].between(1, 10)]
     holes = holes[holes["round"].between(1, 10)]
@@ -143,12 +146,15 @@ def build() -> dict[str, pd.DataFrame]:
     return dict(events=events, results=results, rounds=rounds, holes=holes)
 
 
-def main() -> None:
+def main(league: str = "pga") -> None:
+    """PGA Tour tables are data/processed/<table>.parquet; other tours <table>_<league>.parquet."""
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, df in build().items():
-        df.to_parquet(OUT / f"{name}.parquet", index=False)
-        print(f"{name}: {len(df):,} rows")
+    for name, df in build(league).items():
+        fn = f"{name}.parquet" if league == "pga" else f"{name}_{league}.parquet"
+        df.to_parquet(OUT / fn, index=False)
+        print(f"{league} {name}: {len(df):,} rows")
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    main(sys.argv[1] if len(sys.argv) > 1 else "pga")

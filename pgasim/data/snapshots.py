@@ -26,6 +26,10 @@ def hole_times(rounds: pd.DataFrame, holes: pd.DataFrame) -> pd.DataFrame:
     h = holes.merge(r[["event_id", "player_id", "round", "tee_time", "min_per_hole", "group"]],
                     on=["event_id", "player_id", "round"], how="inner")
     h["done_time"] = h.tee_time + pd.to_timedelta(h["order"] * h.min_per_hole, unit="min")
+    # holes are played in (round, order) sequence: completion times must not go backwards (a few
+    # weather-disrupted events have inconsistent tee times, e.g. two rounds on one day)
+    h = h.sort_values(["player_id", "round", "order"])
+    h["done_time"] = h.groupby("player_id").done_time.cummax()
     return h
 
 
@@ -107,7 +111,7 @@ def snapshot_table(ed: EventData, freq: str = "1h") -> pd.DataFrame:
     end = ed.holes.done_time.max()
     if ts[-1] < end:
         ts = ts.append(pd.DatetimeIndex([end]))
-    h = ed.holes.sort_values(["player_id", "done_time"])
+    h = ed.holes.sort_values(["player_id", "round", "order"])
     h = h.assign(rel=h.strokes - h.par)
     h = h[h.rel.notna()]          # a few hundred ESPN holes have no par / strokes
     out = []
@@ -116,10 +120,16 @@ def snapshot_table(ed: EventData, freq: str = "1h") -> pd.DataFrame:
     for pid, g in h.groupby("player_id", sort=False):
         dt = g.done_time.to_numpy()
         cum = np.concatenate([[0.0], np.cumsum(g.rel.to_numpy(dtype=float))])
-        rnd = np.concatenate([[0], g["round"].to_numpy()])
+        rr = g["round"].to_numpy()
+        rnd = np.concatenate([[0], rr])
         k = np.searchsorted(dt, ts.to_numpy(), side="right")
+        # index (in holes played) where each hole's round started -> to-par within the round
+        start = np.concatenate([[0], np.flatnonzero(np.diff(rr) != 0) + 1])
+        start_of = np.concatenate([[0], np.repeat(start, np.diff(np.append(start, len(rr))))])
+        s0 = start_of[k] if len(rr) else np.zeros_like(k)
         out.append(pd.DataFrame(dict(time=ts, player_id=pid, to_par=cum[k], holes=k,
-                                     round=rnd[k])))
+                                     round=rnd[k], rnd_holes=np.where(k > 0, k - s0, 0),
+                                     rnd_to_par=np.where(k > 0, cum[k] - cum[s0], 0.0))))
     df = pd.concat(out, ignore_index=True)
     df["alive"] = [alive[t].get(p, False) for t, p in zip(df.time, df.player_id)]
     df["won"] = df.player_id.isin(winner)

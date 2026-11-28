@@ -45,6 +45,10 @@ class Snapshot:
     cut_made: bool            # whether the cut is already applied (alive reflects it)
     mu_field: float           # expected to-par per hole of an average tour player
     skill_sd: np.ndarray | None = None   # posterior SD of skill (drawn once per sim)
+    # per (player, round), both shape (n, n_rounds); round r is column r - 1
+    delta: np.ndarray | None = None      # extra to-par per hole (today's observed conditions)
+    wave: np.ndarray | None = None       # wave id (0, 1) where known at snapshot time, else -1
+    wave_sd: float = 0.0                 # SD of a wave's shared shock, strokes per 18 holes
 
 
 def simulate(s: Snapshot, n_sims: int = 4000, rng: np.random.Generator | None = None,
@@ -62,24 +66,36 @@ def simulate(s: Snapshot, n_sims: int = 4000, rng: np.random.Generator | None = 
     total = np.tile(np.where(a, s.to_par, np.inf), (n_sims, 1)).astype(float)
     in_ = np.tile(a, (n_sims, 1))
     done = s.holes_done.astype(float)
+    R = s.n_rounds
+    # remaining holes of each player in each round
+    rem = np.clip(18.0 * np.arange(1, R + 1)[None, :] - done[:, None], 0, 18)
+    delta = s.delta if s.delta is not None else np.zeros((n, R))
+    wave = s.wave if s.wave is not None else -np.ones((n, R), int)
+    shocks = (s.wave_sd * rng.standard_normal((n_sims, R, 2))) if s.wave_sd > 0 else None
 
-    def play(until_holes: float, active: np.ndarray):
-        h = np.clip(until_holes - done, 0, None)
-        z = rng.standard_normal((n_sims, n))
-        add = np.rint(h * mu + np.sqrt(h) * sd_h * z)
-        return np.where(active, add, 0.0), h
+    def stage(cols):
+        """Mean (n_sims, n) and SD (n,) of each player's strokes over the rounds in `cols`."""
+        rs = rem[:, cols]
+        m = mu * rs.sum(1) + (rs * delta[:, cols]).sum(1)
+        if shocks is not None:
+            for j, c in enumerate(cols):
+                w = wave[:, c]
+                sh = np.where(w >= 0, shocks[:, c, np.clip(w, 0, 1)], 0.0)
+                m = m + sh * rs[:, j] / 18.0
+        return m, np.sqrt(rs.sum(1)) * sd_h
 
     if s.cut is not None and not s.cut_made:
         N, cr = s.cut
-        add, h = play(18.0 * cr, in_)
-        total = total + add
-        line = np.sort(np.where(in_, total, np.inf), axis=1)[:, min(N, n) - 1:min(N, n)]
+        m1, sd1 = stage(list(range(0, min(cr, R))))
+        add = np.rint(m1 + sd1 * rng.standard_normal((n_sims, n)))
+        total = np.where(in_, total + add, np.inf)
+        line = np.sort(total, axis=1)[:, min(N, n) - 1:min(N, n)]
         in_ = in_ & (total <= line)
-        done_now = np.maximum(done, 18.0 * cr)
+        cols2 = list(range(min(cr, R), R))
     else:
-        done_now = done
-    h = np.clip(18.0 * s.n_rounds - done_now, 0, None)
-    m2, sd2 = h * mu, np.sqrt(h) * sd_h
+        cols2 = list(range(R))
+    m2, sd2 = stage(cols2)
+    m2 = np.broadcast_to(m2, (n_sims, n))
     z = rng.standard_normal((n_sims, n))
     base = np.where(in_, total, np.inf)                 # score before the final stage
     total = np.where(in_, total + np.rint(m2 + sd2 * z), np.inf)

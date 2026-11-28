@@ -28,6 +28,11 @@ class SkillParams:
     prior_new: float = -1.18     # prior mean without history, vs the average active player = 0
     sd_round: float = 2.8        # round-to-round SD, used for the simulation
     weight_cap: float = 41.7     # cap on effective rounds (keeps ratings responsive)
+    # prior for a debutant by the tour of his first round (None: use prior_new for every tour)
+    prior_by_tour: dict | None = None
+    # prior from the world ranking where known: owgr_a + owgr_b * log(points + 0.02)
+    owgr_a: float | None = None
+    owgr_b: float = 0.0
 
 
 @dataclass
@@ -37,17 +42,40 @@ class _Hist:
     t: float = 0.0               # day of the last update
     n: int = 0                   # raw number of rounds
     ss: float = 0.0              # decayed sum of squared residuals vs the rating at the time
+    tour: str = "pga"            # tour of the player's first round (selects his prior)
+    tour_seen_pga: bool = False  # has played a PGA Tour round (defines the anchor population)
 
 
 def valid_rounds(rounds: pd.DataFrame, events: pd.DataFrame) -> pd.DataFrame:
     """Complete stroke-play rounds with a date (day index) for each."""
-    ev = events[events.scoring == "Medal"][["event_id", "start", "season", "n_rounds"]]
+    if "tour" not in events:
+        events = events.assign(tour="pga")
+    ev = events[events.scoring.fillna("Medal") == "Medal"][["event_id", "start", "season",
+                                                             "n_rounds", "tour"]]
     r = rounds.merge(ev, on="event_id")
     ok = (r.is_playoff != True) & r.lb_strokes.between(55, 95) & (r["round"] <= 5)  # noqa: E712
-    ok &= r.holes_played.isna() | (r.holes_played == 18)
+    if "holes_played" in r:            # tours without hole data (LIV) have no such column
+        ok &= r.holes_played.isna() | (r.holes_played == 18)
     r = r[ok].copy()
     r["day"] = (r.start - pd.Timestamp("2000-01-01", tz="UTC")).dt.days + r["round"] - 1
-    return r[["event_id", "season", "start", "player_id", "round", "lb_strokes", "day"]]
+    return r[["event_id", "season", "start", "player_id", "round", "lb_strokes", "day", "tour"]]
+
+
+def all_tour_rounds(leagues=("pga", "eur", "ntw", "liv")) -> pd.DataFrame:
+    """valid_rounds of every tour whose processed tables exist (event ids prefixed by tour)."""
+    from pgasim.http import REPO
+    P = REPO / "data" / "processed"
+    parts = []
+    for lg in leagues:
+        sfx = "" if lg == "pga" else f"_{lg}"
+        if not (P / f"rounds{sfx}.parquet").exists():
+            continue
+        ev = pd.read_parquet(P / f"events{sfx}.parquet").assign(tour=lg)
+        r = valid_rounds(pd.read_parquet(P / f"rounds{sfx}.parquet"), ev)
+        if lg != "pga":
+            r["event_id"] = lg + ":" + r.event_id.astype(str)
+        parts.append(r)
+    return pd.concat(parts, ignore_index=True)
 
 
 @dataclass
@@ -55,25 +83,36 @@ class Ratings:
     params: SkillParams = field(default_factory=SkillParams)
     hist: dict = field(default_factory=dict)
 
-    def rating(self, pid: str, day: float) -> tuple[float, float, int]:
-        """(mean, effective rounds, raw rounds) as of `day`, before anything on `day`."""
+    def prior(self, pid: str, tour: str | None = None) -> float:
         p = self.params
         h = self.hist.get(pid)
+        t = h.tour if h is not None else tour
+        if p.prior_by_tour and t in p.prior_by_tour:
+            return p.prior_by_tour[t]
+        return p.prior_new
+
+    def rating(self, pid: str, day: float, tour: str | None = None,
+               prior: float | None = None) -> tuple[float, float, int]:
+        """(mean, effective rounds, raw rounds) as of `day`, before anything on `day`.
+        `prior` overrides the player's prior (e.g. from his world ranking)."""
+        p = self.params
+        h = self.hist.get(pid)
+        pr = self.prior(pid, tour) if prior is None else prior
         if h is None:
-            return p.prior_new, 0.0, 0
+            return pr, 0.0, 0
         d = np.exp(-(day - h.t) / p.tau_days)
         s, w = h.s * d, h.w * d
-        return (p.k0 * p.prior_new + s) / (p.k0 + w), w, h.n
+        return (p.k0 * pr + s) / (p.k0 + w), w, h.n
 
     def active_mean(self, day: float, window: float = 365.0) -> float:
         """Mean rating of players with a round in the past `window` days (0 if none)."""
         vals = [self.rating(p, day)[0] for p, h in self.hist.items()
-                if day - h.t <= window and h.n >= 10]
+                if day - h.t <= window and h.n >= 10 and h.tour_seen_pga]
         return float(np.mean(vals)) if vals else 0.0
 
-    def update(self, pid: str, day: float, sg: float, pre: float) -> None:
+    def update(self, pid: str, day: float, sg: float, pre: float, tour: str = "pga") -> None:
         p = self.params
-        h = self.hist.setdefault(pid, _Hist(t=day))
+        h = self.hist.setdefault(pid, _Hist(t=day, tour=tour))
         d = np.exp(-(day - h.t) / p.tau_days)
         h.s, h.w, h.ss = h.s * d, h.w * d, h.ss * d
         if h.w > p.weight_cap:            # keep the effective sample bounded
@@ -84,17 +123,26 @@ class Ratings:
         h.ss += (sg - pre) ** 2
         h.t = day
         h.n += 1
+        h.tour_seen_pga = h.tour_seen_pga or tour == "pga"
 
 
-def run_ratings(r: pd.DataFrame, params: SkillParams | None = None) -> pd.DataFrame:
+def run_ratings(r: pd.DataFrame, params: SkillParams | None = None,
+                owgr: pd.DataFrame | None = None) -> pd.DataFrame:
     """Process all events in date order. Returns one row per (event, player, round) with the
-    pre-event rating and the round's strokes gained."""
+    pre-event rating and the round's strokes gained. `owgr` (event_id, player_id, log_points,
+    from pgasim.models.owgr.owgr_asof) sets players' priors when params.owgr_a is set."""
     R = Ratings(params or SkillParams())
+    use_owgr = owgr is not None and R.params.owgr_a is not None
+    lp = (owgr.set_index(["event_id", "player_id"]).log_points.to_dict() if use_owgr else {})
     out = []
     for eid, g in r.sort_values(["start", "event_id"]).groupby(["start", "event_id"], sort=False):
         day0 = g.day.min()
+        tour = g.tour.iloc[0] if "tour" in g else "pga"
         pids = g.player_id.unique()
-        pre = {p: R.rating(p, day0) for p in pids}
+        pp = R.params
+        pre = {p: R.rating(p, day0, tour,
+                           (pp.owgr_a + pp.owgr_b * lp[(eid[1], p)]) if (eid[1], p) in lp else None)
+               for p in pids}
         g = g.assign(pre=g.player_id.map(lambda p: pre[p][0]),
                      pre_w=g.player_id.map(lambda p: pre[p][1]),
                      pre_n=g.player_id.map(lambda p: pre[p][2]))
@@ -108,7 +156,7 @@ def run_ratings(r: pd.DataFrame, params: SkillParams | None = None) -> pd.DataFr
         g = g.assign(difficulty=g["round"].map(diff))
         g = g.assign(sg=g.difficulty - g.lb_strokes)
         for pid, day, sg, p in zip(g.player_id, g.day, g.sg, g.pre):
-            R.update(pid, day, sg, p)
+            R.update(pid, day, sg, p, tour)
         out.append(g)
     return pd.concat(out, ignore_index=True)
 

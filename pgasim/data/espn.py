@@ -14,23 +14,29 @@ from datetime import datetime, timedelta
 
 from pgasim.http import Client, cache_path, cached
 
-SITE = "https://site.api.espn.com/apis/site/v2/sports/golf/pga"
+SITE = "https://site.api.espn.com/apis/site/v2/sports/golf/{league}"
 WEB = "https://site.web.api.espn.com/apis/site/v2/sports/golf"
+# ESPN league slugs: pga (PGA Tour), eur (DP World Tour), ntw (Korn Ferry Tour), liv (LIV Golf)
+LEAGUES = ("pga", "eur", "ntw", "liv")
 
 
 class ESPN:
-    def __init__(self, per_second: float = 4.0):
-        self.c = Client(SITE, per_second=per_second)
+    def __init__(self, league: str = "pga", per_second: float = 4.0):
+        self.league = league
+        self.c = Client(SITE.format(league=league), per_second=per_second)
+        # the PGA Tour cache lives at data/raw/espn/<kind>/; other tours under espn_<league>/
+        self.root = "espn" if league == "pga" else f"espn_{league}"
 
     def calendar(self, season: int, refresh: bool = False) -> list[dict]:
         def fetch():
             d = self.c.get("scoreboard", {"dates": str(season)}) or {}
             return d["leagues"][0].get("calendar", [])
-        return cached(cache_path("espn", "calendar", str(season)), fetch, refresh)
+        return cached(cache_path(self.root, "calendar", str(season)), fetch, refresh)
 
     def leaderboard(self, event_id: str, refresh: bool = False) -> dict | None:
-        return cached(cache_path("espn", "leaderboard", str(event_id)),
-                      lambda: self.c.get(f"{WEB}/leaderboard", {"league": "pga", "event": event_id}),
+        return cached(cache_path(self.root, "leaderboard", str(event_id)),
+                      lambda: self.c.get(f"{WEB}/leaderboard", {"league": self.league,
+                                                                "event": event_id}),
                       refresh)
 
     def holes(self, event_id: str, end_date: str, refresh: bool = False) -> dict | None:
@@ -48,4 +54,4 @@ class ESPN:
                     if str(e.get("id")) == str(event_id):
                         return e
             return None
-        return cached(cache_path("espn", "holes", str(event_id)), fetch, refresh)
+        return cached(cache_path(self.root, "holes", str(event_id)), fetch, refresh)
