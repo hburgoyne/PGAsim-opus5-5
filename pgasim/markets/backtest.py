@@ -77,6 +77,27 @@ class Book:
         self.yes, self.no = {}, {}
 
 
+def audit_book(book: Book, start: float) -> None:
+    """Independent check of a settled book (not the ledger summed against itself): recompute
+    every cash movement from (n, price) with fee(), check that cash never went negative, that
+    every position was closed or settled, and that sells never exceeded holdings."""
+    cash, pos = start, {}
+    for t, m, side, action, n, price, f, amount in book.ledger:
+        if action == "settle":
+            v = n * price
+            pos[(m, side)] = pos.get((m, side), 0) - n
+        else:
+            assert abs(f - fee(price, n)) < 1e-9, "fee mismatch"
+            v = (n * price if action == "sell" else -n * price) - f
+            pos[(m, side)] = pos.get((m, side), 0) + (n if action == "buy" else -n)
+            assert pos[(m, side)] >= 0, "sold more than held"
+        assert abs(v - amount) < 1e-9, "cash movement mismatch"
+        cash += v
+        assert cash >= -1e-6, "cash went negative"
+    assert abs(cash - book.cash) < 1e-6, "ledger does not reconcile"
+    assert all(v == 0 for v in pos.values()), "position left open after settlement"
+
+
 def kelly_targets(p: np.ndarray, ask: np.ndarray, bid: np.ndarray, held_yes: np.ndarray,
                   held_no: np.ndarray, kelly_cash: float) -> tuple[np.ndarray, np.ndarray]:
     """Additional YES / NO contracts maximising sum_j p_j log(W_j) over outcomes j = 'market j

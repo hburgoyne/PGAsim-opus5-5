@@ -209,11 +209,14 @@ class LiveFeed:
                 for r in pl.get("linescores", []):
                     for k, h in enumerate(r.get("linescores", [])):
                         rel = _to_par((h.get("scoreType") or {}).get("displayValue"))
-                        if h.get("value") is None or rel is None:
+                        if h.get("value") is None:
                             continue
+                        # "OTHER" (triple bogey or worse) has no to-par value: par is filled from
+                        # the course in frame(), never dropped (that would understate the score)
+                        par = int(h["value"]) - rel if rel is not None else None
                         key = (pid, int(r.get("period", 0)), k + 1)
                         if key not in self._seen:
-                            self._seen[key] = (ts, int(h["value"]), int(h.get("period", 0)), int(h["value"]) - rel)
+                            self._seen[key] = (ts, int(h["value"]), int(h.get("period", 0)), par)
 
     def frame(self, t=None) -> Frame:
         from pgasim.data.build import _main_competition
@@ -250,6 +253,12 @@ class LiveFeed:
         rounds = pd.DataFrame(rounds, columns=["player_id", "round", "tee_time", "start_hole"])
         courses = e.get("courses") or []
         pars = {h["number"]: int(h["shotsToPar"]) for h in (courses[0].get("holes", []) if courses else [])}
+        if len(holes) and holes.par.isna().any():
+            known = holes.dropna(subset=["par"]).groupby("hole").par.agg(lambda x: x.mode().iloc[0])
+            holes["par"] = holes.par.fillna(holes.hole.map(pars)).fillna(holes.hole.map(known))
+            holes = holes.dropna(subset=["par"])
+        if self.event is not None and len(self.event.pars) < 18 and len(pars) >= 18:
+            self.event.pars = pars           # first leaderboard had no course: take it when it appears
         if self.event is None and e:
             self.event = EventInfo(str(e.get("id")), e.get("name", ""), int(str(e.get("date", "2026"))[:4]),
                                    int(tour.get("numberOfRounds") or 4), bool(tour.get("cutRound")),
@@ -278,7 +287,8 @@ class LiveFeed:
                                  bid=float(m.get("yes_bid_dollars") or 0), ask=float(m.get("yes_ask_dollars") or 1),
                                  bid_size=float(m.get("yes_bid_size_fp") or 0),
                                  ask_size=float(m.get("yes_ask_size_fp") or 0)))
-        return pd.DataFrame(rows)
+        return pd.DataFrame(rows, columns=["ticker", "player_id", "kind", "round", "bid", "ask",
+                                           "bid_size", "ask_size"])
 
     def fillable(self, ticker, side, action, price, t0, t1) -> int:
         from pgasim.http import read_cache

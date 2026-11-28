@@ -35,6 +35,14 @@ def main() -> None:
         if wr.empty:
             continue
         n_rounds = int(wr.max())
+        # ESPN sometimes lacks a whole round of hole data (2019 RBC Canadian Open has no R3
+        # holes): every player then looks withdrawn. Skip events where a round has many more
+        # valid round scores than complete 18-hole rounds.
+        full = h[h["round"] <= n_rounds].groupby(["round", "player_id"]).size()
+        full = (full >= 18).groupby(level=0).sum()
+        scored = reg[reg["round"] <= n_rounds].groupby("round").player_id.nunique()
+        if (scored.sub(full.reindex(scored.index).fillna(0)) > 15).any():
+            continue
         ed = EventData(e.event_id, hole_times(r, h), rs, n_rounds)
         if ed.holes.empty:
             continue

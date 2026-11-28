@@ -49,10 +49,20 @@ def main() -> None:
                 continue
             yes = mm.set_index("ticker").result.reindex(a.index).eq("yes")
             fees = sum(fee_per_contract(p) for p in a)
+            # exploratory (not the registered rule): whole last candle per ticker, usable quotes
+            # only (as quote_grid: no placeholder listings with no bid and ask > 5c), at most 24 h old
+            lr = cc[cc.time <= t].sort_values("time").groupby("ticker").tail(1).set_index("ticker")
+            okq = (lr.ask_close < 1) & ~((lr.bid_close.fillna(0) <= 0) & (lr.ask_close > 0.05)) & \
+                (lr.time >= t - pd.Timedelta(hours=24))
+            a2 = lr.ask_close[okq & lr.ask_close.notna()]
+            y2 = mm.set_index("ticker").result.reindex(a2.index).eq("yes")
+            f2 = sum(fee_per_contract(p) for p in a2)
             rows.append(dict(kind=kind, event=r.code, season=2000 + int(r.code[-2:]),
                              set="discovery" if r.code in DISCOVERY else "test",
                              contracts=len(a), cost=a.sum(), payout=int(yes.sum()), fees=fees,
-                             net=yes.sum() - a.sum() - fees))
+                             net=yes.sum() - a.sum() - fees,
+                             contracts_usable=len(a2), net_usable=y2.sum() - a2.sum() - f2,
+                             cost_usable=a2.sum()))
     t = pd.DataFrame(rows)
     rng = np.random.default_rng(0)
     for (kind, s), g in t.groupby(["kind", "set"]):
@@ -62,6 +72,13 @@ def main() -> None:
               f"payout={g.payout.mean():.2f} fees={g.fees.mean():.2f} net={g.net.mean():+.3f} "
               f"CI=[{np.percentile(bs, 2.5):+.3f}, {np.percentile(bs, 97.5):+.3f}] "
               f"without best={drop_best:+.3f} return={g.net.sum() / g.cost.sum():+.1%}")
+    print("\n[exploratory, not the registered rule] usable quotes only (no placeholders, <= 24 h old):")
+    for (kind, s), g in t.groupby(["kind", "set"]):
+        bs = [rng.choice(g.net_usable.to_numpy(), len(g)).mean() for _ in range(5000)]
+        print(f"{kind:6s} {s:9s} events={len(g):3d} contracts={g.contracts_usable.mean():.1f} "
+              f"(registered {g.contracts.mean():.1f}) net={g.net_usable.mean():+.3f} "
+              f"CI=[{np.percentile(bs, 2.5):+.3f}, {np.percentile(bs, 97.5):+.3f}] "
+              f"return={g.net_usable.sum() / g.cost_usable.sum():+.1%}")
     t.to_parquet(P / "h1_topn.parquet", index=False)
 
 

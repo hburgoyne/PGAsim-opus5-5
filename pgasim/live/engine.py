@@ -19,7 +19,7 @@ import pandas as pd
 
 from pgasim.http import REPO
 from pgasim.markets.audit import power_devig
-from pgasim.markets.backtest import EDGE, KELLY, MAX_DEPLOYED, Book, fee_pc, kelly_targets
+from pgasim.markets.backtest import EDGE, KELLY, MAX_DEPLOYED, Book, audit_book, fee_pc, kelly_targets
 from pgasim.models.holes import SLOPE
 from pgasim.models.roundsim import PRIOR_PAR, RoundState, simulate_leader
 from pgasim.models.sim import Snapshot, cut_rule, simulate
@@ -69,7 +69,26 @@ class Engine:
         self.rng = np.random.default_rng(seed)
         self.s = EngineState(bankroll=bankroll, winner_bankroll=bankroll)
         self.prev_t = None
-        self.markets: dict = {}            # ticker -> (player_id, round) for every market seen
+        self.markets: dict = {}            # ticker -> (player_id, round, kind) for every market seen
+
+    # ------------------------------------------------------------------ persistence
+    STATE_FIELDS = ("s", "markets", "prev_t", "rng")
+
+    def save(self, path) -> None:
+        """Full paper state (books with ledgers, settled rounds, pending orders, alerts), written
+        atomically so a restart resumes exactly where it stopped."""
+        from pathlib import Path
+        path = Path(path)
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_bytes(pickle.dumps({k: getattr(self, k) for k in self.STATE_FIELDS}))
+        tmp.replace(path)
+
+    def restore(self, path) -> None:
+        """Raises if the file cannot be read: never silently start over from a fresh bankroll."""
+        from pathlib import Path
+        d = pickle.loads(Path(path).read_bytes())
+        for k in self.STATE_FIELDS:
+            setattr(self, k, d[k])
 
     # ------------------------------------------------------------------ state
     def player_state(self, f) -> pd.DataFrame:
@@ -115,6 +134,21 @@ class Engine:
         else:
             r = int(alive.holes.min() // 18) + 1
         return r if r <= min(3, self.ev.n_rounds - 1) else None
+
+    @staticmethod
+    def _in_window(p: pd.DataFrame, f, target: int) -> bool:
+        """H2's decision window: from 1 h before the round's first tee time to 11 h after it, and
+        only while some alive player still has holes left in the round (estimated hole times can
+        run ahead of the real finish, so a 'finished' state may know the result before the
+        market does: KNOWN_ISSUES #5)."""
+        tee = f.rounds.loc[f.rounds["round"] == target, "tee_time"].dropna()
+        if tee.empty:
+            return False
+        ft = tee.min()
+        if not (ft - pd.Timedelta(hours=1) <= f.time <= ft + pd.Timedelta(hours=11)):
+            return False
+        a = p[p.alive]
+        return bool((a.holes < 18 * target).any())
 
     def round_leader_probs(self, p: pd.DataFrame, f, target: int) -> pd.Series:
         n = len(p)
@@ -213,11 +247,19 @@ class Engine:
                     and (m, "no", "sell") not in pending:
                 self._order(t, key, m, "no", "sell", book.no[m], 1 - ask[i], f"SELL {nm} NO {label} at {(1-ask[i])*100:.1f}c")
         bank = book.bankroll
-        kcash, room = KELLY * bank - book.cost, MAX_DEPLOYED * bank - book.cost
+        # pending buys count as deployed and held (live orders can rest up to ORDER_TTL while the
+        # engine decides every minute; without this the caps could be exceeded across legs)
+        pend_buy = [o for o in self.s.orders if o.book == key and o.action == "buy"]
+        pend_cost = sum(o.n * (o.price + fee_pc(o.price)) for o in pend_buy)
+        kcash = KELLY * bank - book.cost - pend_cost
+        room = MAX_DEPLOYED * bank - book.cost - pend_cost
         if kcash <= 0 or room <= 0:
             return
-        hy = np.array([book.yes.get(m, 0) for m in mk], float)
-        hn = np.array([book.no.get(m, 0) for m in mk], float)
+        py, pn = {}, {}
+        for o in pend_buy:
+            (py if o.side == "yes" else pn)[o.ticker] = (py if o.side == "yes" else pn).get(o.ticker, 0) + o.n
+        hy = np.array([book.yes.get(m, 0) + py.get(m, 0) for m in mk], float)
+        hn = np.array([book.no.get(m, 0) + pn.get(m, 0) for m in mk], float)
         dy, dn = kelly_targets(pv, ask, bid, hy, hn, kcash)
         cost = (dy * (ask + 0.07 * ask * (1 - ask))).sum() + (dn * ((1 - bid) + 0.07 * bid * (1 - bid))).sum()
         sc = min(1.0, room / cost) if cost > 0 else 0.0
@@ -266,8 +308,7 @@ class Engine:
         self.s.orders = [o for o in self.s.orders if o.book != key]
         start = book.bankroll
         book.settle(payouts)
-        total = start + sum(r[-1] for r in book.ledger)
-        assert abs(total - book.cash) < 1e-6, "ledger does not reconcile"
+        audit_book(book, start)
         pnl = book.cash - start
         if key == "W":
             self.s.winner_bankroll += pnl
@@ -290,15 +331,15 @@ class Engine:
             return None
         lead = set(tot[tot == tot.min()].index)
         # every market of this round ever seen (a held market may have no quote at this moment)
-        tick = {m: pid for m, (pid, rr) in self.markets.items() if pd.notna(rr) and int(rr) == r}
+        tick = {m: pid for m, (pid, rr, kind) in self.markets.items() if kind == f"r{r}_lead"}
         return {m: (math.floor(100 / len(lead) + 1e-9) / 100 if pid in lead else 0.0)
                 for m, pid in tick.items()}
 
     # ------------------------------------------------------------------ step
     def step(self, f) -> dict:
         t = f.time
-        for m, pid, rr in zip(f.quotes.ticker, f.quotes.player_id, f.quotes["round"]):
-            self.markets[m] = (pid, rr)
+        for m, pid, rr, kind in zip(f.quotes.ticker, f.quotes.player_id, f.quotes["round"], f.quotes.kind):
+            self.markets[m] = (pid, rr, kind)
         if self.prev_t is not None:
             self._fill_orders(t)
         p = self.player_state(f)
@@ -321,7 +362,9 @@ class Engine:
             if len(m):
                 b = self.blend(m, rl, W_ROUND, alive)
                 gap = float(rl[[i for i in rl.index if alive.get(i, False) and i not in m.index]].sum())
-                if f"R{target}" not in self.s.settled and gap <= MAX_UNMATCHED:
+                model_ok = bool(rl[[i for i in rl.index if alive.get(i, False)]].notna().all())
+                if (f"R{target}" not in self.s.settled and model_ok and gap <= MAX_UNMATCHED
+                        and self._in_window(p, f, target)):
                     self._decide(f"R{target}", t, q, b, names, f"R{target} leader")
                 out_rl = pd.DataFrame(dict(model=rl, market=m, blend=b))
             else:
@@ -335,7 +378,7 @@ class Engine:
         if f.final and "W" in self.s.books and hasattr(self.feed, "results"):
             # settle only once Kalshi has posted a winner (live, results can lag ESPN's "final")
             res = self.feed.results()
-            winner_mk = [m for m, (pid, rr) in self.markets.items() if pd.isna(rr)]   # round None / NaN
+            winner_mk = [m for m, (pid, rr, kind) in self.markets.items() if kind == "winner"]
             if any(res.get(m, 0.0) > 0 for m in winner_mk):
                 self._settle("W", {m: res.get(m, 0.0) for m in winner_mk})
         self.prev_t = t

@@ -330,7 +330,7 @@ def market_vs_b0(kmk: pd.DataFrame, c: pd.DataFrame, m: pd.DataFrame, res: pd.Da
         x["event_ticker"] = r.event_ticker
         panel.append(x[["event_ticker", "event_id", "time", "player_id", "alive", "won", "to_par",
                         "holes_left", "mid", "mkt", "b0"]])
-        matched = x[x.won].mid.notna().mean()
+        matched = (x[x.won].mkt > 0).mean()     # winner quoted AND a market exists at that hour
         rows.append(dict(event_ticker=r.event_ticker, name=r.espn_name, snapshots=len(times),
                          winner_quoted=matched,
                          b0=winner_log_loss(x, x.b0.to_numpy()).iloc[0],
@@ -346,6 +346,12 @@ def market_vs_b0(kmk: pd.DataFrame, c: pd.DataFrame, m: pd.DataFrame, res: pd.Da
     print("Time-averaged winner log loss over hourly snapshots during play (each event equal), "
           "market = power-de-vigged mid carried forward. B0 fitted on 2016-2023 only.\n")
     print(md(out.reset_index()))
+    gap = (t.b0 - t.market).to_numpy()
+    rng = np.random.default_rng(0)
+    bs = [rng.choice(gap, len(gap)).mean() for _ in range(5000)]
+    print(f"\nmarket better than B0 in {(gap > 0).mean():.1%} of {len(gap)} events; B0 - market "
+          f"{gap.mean():.3f} nats (95% event bootstrap CI {np.percentile(bs, 2.5):.3f} .. "
+          f"{np.percentile(bs, 97.5):.3f})")
     print()
     t.to_parquet(P / "audit_market_vs_b0.parquet", index=False)
     pd.concat(panel).to_parquet(P / "market_panel_1h.parquet", index=False)

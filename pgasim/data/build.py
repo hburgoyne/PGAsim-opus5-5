@@ -11,6 +11,7 @@ from __future__ import annotations
 import glob
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from pgasim.http import RAW, REPO, read_cache
@@ -133,6 +134,7 @@ def build(league: str = "pga") -> dict[str, pd.DataFrame]:
     # ESPN sometimes adds empty placeholder periods (302, 402, 501, ...): drop them
     rounds = rounds[rounds["round"].between(1, 10)]
     holes = holes[holes["round"].between(1, 10)]
+    holes = fill_par(holes)
     for df in (events,):
         for col in ("start", "end"):
             df[col] = pd.to_datetime(df[col], utc=True)
@@ -144,6 +146,22 @@ def build(league: str = "pga") -> dict[str, pd.DataFrame]:
                     hole_strokes=("strokes", "sum")).reset_index()
         rounds = rounds.merge(agg, on=["event_id", "player_id", "round"], how="left")
     return dict(events=events, results=results, rounds=rounds, holes=holes)
+
+
+def fill_par(holes: pd.DataFrame) -> pd.DataFrame:
+    """ESPN labels triple bogey or worse as scoreType "OTHER" (no to-par value), so par cannot be
+    derived from that hole's own record. Take the hole's par from the other players' scores on the
+    same hole (same round first, for multi-course events), so the hole is kept with its strokes."""
+    h = holes.copy()
+    miss = h.par.isna() & h.strokes.notna()
+    if miss.any():
+        def mode(x):
+            x = x.dropna()
+            return x.mode().iloc[0] if len(x) else np.nan
+        by_round = h.groupby(["event_id", "round", "hole"]).par.transform(mode)
+        by_hole = h.groupby(["event_id", "hole"]).par.transform(mode)
+        h.loc[miss, "par"] = by_round[miss].fillna(by_hole[miss])
+    return h
 
 
 def main(league: str = "pga") -> None:

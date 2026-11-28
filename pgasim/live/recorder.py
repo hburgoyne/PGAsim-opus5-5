@@ -46,15 +46,25 @@ class Recorder:
         self.kalshi = Client(BASE, per_second=3)
         self.n = 0
         self.events: dict[str, str] = {}     # kalshi event ticker -> kind
+        self.cur: str | None = None           # ESPN id being recorded
+        self.cur_state: str | None = None
+        self.resolved = False                 # every Kalshi market of self.cur has a result
 
     def current_event(self) -> dict | None:
         """The event in progress, else the next scheduled one (main field first as listed)."""
         d = self.espn.get("scoreboard") or {}
         evs = d.get("events", [])
-        for state in ("in", "pre"):
-            for e in evs:
-                if e["status"]["type"].get("state") == state:
-                    return e
+        for e in evs:
+            if e["status"]["type"].get("state") == "in":
+                return e
+        # keep recording a finished event until Kalshi has posted every result (settlement of
+        # the paper books needs them; results can lag ESPN's "final")
+        for e in evs:
+            if str(e["id"]) == self.cur and not self.resolved:
+                return e
+        for e in evs:
+            if e["status"]["type"].get("state") == "pre":
+                return e
         return None
 
     def find_kalshi(self, espn_name: str) -> dict[str, str]:
@@ -73,20 +83,30 @@ class Recorder:
         if ev is None:
             return None
         eid = str(ev["id"])
+        if eid != self.cur:
+            self.cur, self.resolved, self.events = eid, False, {}
+        state = ev["status"]["type"].get("state")
+        changed, self.cur_state = state != self.cur_state, state
         root = LIVE / eid
         write_cache(root / "scoreboard" / f"{stamp()}.json.gz", ev)
-        if self.n % 5 == 0:
+        if self.n % 5 == 0 or changed:
             lb = self.web.get("leaderboard", {"league": "pga", "event": eid})
             if lb:
                 write_cache(root / "leaderboard" / f"{stamp()}.json.gz", lb)
-        if self.n % 30 == 0 or not self.events:
-            self.events = self.find_kalshi(ev["name"])
+        # refresh the event list while markets are open; after the event, keep the list (open
+        # events only are searched, and closed ones would drop out before they settle)
+        if (self.n % 30 == 0 and state != "post") or not self.events:
+            self.events = {**self.events, **self.find_kalshi(ev["name"])}
         mk = {}
         for et, kind in self.events.items():
             d = self.kalshi.get("markets", {"event_ticker": et, "limit": 1000}) or {}
             mk[et] = dict(kind=kind, markets=[{k: m.get(k) for k in KEEP} for m in d.get("markets", [])])
         if mk:
             write_cache(root / "kalshi" / f"{stamp()}.json.gz", mk)
+            allm = [m for v in mk.values() if v["kind"] in ("winner", "r1_lead", "r2_lead", "r3_lead")
+                    for m in v["markets"]]
+            self.resolved = state == "post" and bool(allm) and all(
+                m.get("result") in ("yes", "no") for m in allm)
         if self.n % 5 == 0 and mk:
             books = {}
             for et, v in mk.items():

@@ -55,12 +55,18 @@ def engine_loop(event_dir: Path, every: int, stop: threading.Event) -> None:
                 continue
             if eng is None:
                 rat = current_ratings(f.players.player_id.tolist(), f.event.start)
-                eng = Engine(feed, rat, n_sims=1500)
-                state_file = event_dir / "paper_state.json"
-                if state_file.exists():          # resume the paper bankroll after a restart
-                    saved = json.loads(state_file.read_text())
-                    eng.s.bankroll = saved.get("bankroll", eng.s.bankroll)
-                    eng.s.winner_bankroll = saved.get("winner_bankroll", eng.s.winner_bankroll)
+                e_ = Engine(feed, rat, n_sims=1500)
+                state_file = event_dir / "engine_state.pkl"
+                if state_file.exists():
+                    # resume books, ledgers, pending orders, settled rounds and alerts exactly;
+                    # an unreadable file stops the engine rather than restart from $1000
+                    try:
+                        e_.restore(state_file)
+                    except Exception as exc:
+                        print(f"cannot read {state_file} ({exc}); engine NOT started for {event_dir.name}",
+                              flush=True)
+                        return
+                eng = e_
             st = eng.step(f)
             history.append(dict(t=st["time"], win={p["id"]: p["win_blend"] or p["win"]
                                                    for p in st["players"][:15]}))
@@ -72,9 +78,12 @@ def engine_loop(event_dir: Path, every: int, stop: threading.Event) -> None:
             ui_tmp = UI / "live_state.json.tmp"     # atomic, so the UI never reads a half-written file
             shutil.copyfile(event_dir / "state.json", ui_tmp)
             ui_tmp.replace(UI / "live_state.json")
-            (event_dir / "paper_state.json").write_text(json.dumps(
+            eng.save(event_dir / "engine_state.pkl")
+            ptmp = event_dir / "paper_state.json.tmp"    # human-readable summary (not used to resume)
+            ptmp.write_text(json.dumps(
                 dict(bankroll=eng.s.bankroll, winner_bankroll=eng.s.winner_bankroll, settled=eng.s.settled,
                      alerts=eng.s.alerts), indent=1))
+            ptmp.replace(event_dir / "paper_state.json")
             for a in eng.s.alerts[-5:]:
                 if a["status"] == "open":
                     print(a["time"], a["text"], flush=True)

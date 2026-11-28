@@ -2,8 +2,9 @@
 
 For every alive player the remaining holes up to the end of round `target` are drawn from the
 empirical hole-score tables (pgasim.models.holes) with
-    m = cond[par, round, wave] + slope[par] * (field skill - skill)
-where cond is the average player's expected score on a hole of that par in that round and wave:
+    m = cond[par, round, wave] - slope[par] * skill
+where cond is a skill-0 player's expected score on a hole of that par in that round and wave
+(field scores adjusted by + slope x skill, the same convention as PRIOR_PAR):
 estimated from the field's completed holes (causal), shrunk to a prior, plus a shared random
 wave shock in each simulation. The leader after round `target` (cumulative to-par) wins; ties
 pay 1/N, as Kalshi's round-leader markets settle.
@@ -16,7 +17,9 @@ import numpy as np
 
 from pgasim.models.holes import SLOPE, HoleTables, sample
 
-PRIOR_PAR = {3: 0.065, 4: 0.043, 5: -0.343}   # tour-average to-par per hole by par, 2016-2023
+# expected to-par per hole of a skill-0 player (rel + slope x rating), 2016-2023: printed by
+# python -m scripts.fit_hole_tables (the raw tour average was used before, inconsistent with cond)
+PRIOR_PAR = {3: 0.115, 4: 0.110, 5: -0.260}
 
 
 @dataclass
@@ -28,7 +31,7 @@ class RoundState:
     # rem[i, r, k] = holes of par (3, 4, 5)[k] left for player i in round r (0-based rounds)
     rem: np.ndarray
     wave: np.ndarray                # (n, R) wave id 0/1, -1 if unknown
-    cond: np.ndarray                # (R, 2, 3) expected to-par per hole of an average player
+    cond: np.ndarray                # (R, 2, 3) expected to-par per hole of a skill-0 player
     wave_sd: float = 0.6            # shared shock per (round, wave), strokes per 18 holes
 
 
@@ -39,7 +42,6 @@ def simulate_leader(s: RoundState, tables: HoleTables, n_sims: int = 2000,
     n, R, _ = s.rem.shape
     total = np.tile(np.where(s.alive, s.to_par, np.inf), (n_sims, 1)).astype(float)
     shock = s.wave_sd / 18.0 * rng.standard_normal((n_sims, R, 2))
-    field = np.average(s.skill[s.alive]) if s.alive.any() else 0.0
     for r in range(R):
         w = np.clip(s.wave[:, r], 0, 1)
         known = s.wave[:, r] >= 0
@@ -47,7 +49,10 @@ def simulate_leader(s: RoundState, tables: HoleTables, n_sims: int = 2000,
             cnt = s.rem[:, r, k].astype(int)
             if cnt.max() == 0:
                 continue
-            base = s.cond[r, w, k] + SLOPE[par] * (field - s.skill)          # (n,)
+            # cond is a skill-0 player's expectation (estimated from rel + slope x skill), so the
+            # player's own expectation is cond - slope x skill (adding slope x field skill here
+            # counted the field twice: about +1 stroke per round for everyone with holes left)
+            base = s.cond[r, w, k] - SLOPE[par] * s.skill                      # (n,)
             sh = np.where(known[None, :], shock[:, r, :][:, w], 0.0)          # (sims, n)
             for j in range(cnt.max()):
                 act = (cnt > j) & s.alive

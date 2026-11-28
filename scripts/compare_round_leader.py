@@ -73,7 +73,10 @@ def main() -> None:
                 ok = gg.alive & gg.mid.notna()
                 if ok.sum() >= 5:
                     y.loc[gg.index[ok], "mkt"] = power_devig(gg.mid[ok].to_numpy())
-            if y[y.y > 0].mid.notna().mean() < 0.9:      # leader's market not matched
+            # snapshots with fewer than 5 usable quotes have no market (mkt = 0 for everyone):
+            # drop them rather than score a uniform floor
+            y = y[y.groupby("time").mkt.transform("max") > 0]
+            if y.empty or y[y.y > 0].mid.notna().mean() < 0.9:      # leader's market not matched
                 continue
             y["ticker"] = y.player_id.map(dict(zip(tk.player_id, tk.ticker)))
             y["event_ticker"] = r.event_ticker
@@ -110,6 +113,15 @@ def main() -> None:
         print(f"   blend gain vs sharpened market {d2.mean():+.4f} (95% CI "
               f"{np.percentile(bs2, 2.5):+.4f} .. {np.percentile(bs2, 97.5):+.4f}), better in "
               f"{(d2 > 0).mean():.0%} of event-rounds")
+        if "round_done" in z:
+            # exploratory: without snapshots where the estimated state says the round is over
+            zz = z[~z.round_done.astype(bool)]
+            a2, b2, sh2 = ce(zz, "mkt"), ce(zz, "b"), ce(zz, "sh")
+            d3 = (sh2 - b2).dropna()
+            bs3 = [rng.choice(d3.to_numpy(), len(d3)).mean() for _ in range(5000)]
+            print(f"   [exploratory] excluding finished-round snapshots ({z.round_done.mean():.1%} of rows): "
+                  f"market={a2.mean():.3f} blend={b2.mean():.3f}; blend gain vs sharpened {d3.mean():+.4f} "
+                  f"(95% CI {np.percentile(bs3, 2.5):+.4f} .. {np.percentile(bs3, 97.5):+.4f})")
 
 
 if __name__ == "__main__":

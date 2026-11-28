@@ -54,7 +54,8 @@ def main(first: int, last: int, hourly: bool) -> None:
         h = h.assign(rel=h.strokes - h.par)
         cum = h[h["round"] <= 4].groupby(["player_id", "round"]).agg(rel=("rel", "sum"),
                                                                      n=("rel", "size"))
-        cum = cum[cum.n == 18].rel.unstack().cumsum(axis=1)
+        # skipna=False: a player missing an earlier round must not lead on the rounds he has
+        cum = cum[cum.n == 18].rel.unstack().cumsum(axis=1, skipna=False)
         r_ = rat[rat.event_id == eid].set_index("player_id")
         for target in (1, 2, 3):
             if target >= n_rounds or target not in first_tee or target not in cum:
@@ -129,7 +130,12 @@ def main(first: int, last: int, hourly: bool) -> None:
                 y = np.array([1.0 / len(leaders) if q in leaders else 0.0 for q in pid])
                 out.append(pd.DataFrame(dict(event_id=eid, target=target, time=t,
                                              pre_round=(t == t0), player_id=pid, p=p, y=y,
-                                             alive=s.alive.to_numpy(bool))))
+                                             alive=s.alive.to_numpy(bool),
+                                             # every alive player has finished the round in the
+                                             # estimated state (estimates can run ahead of the
+                                             # real finish: KNOWN_ISSUES #5)
+                                             round_done=bool((s.holes.to_numpy()[s.alive.to_numpy(bool)]
+                                                              >= 18 * target).all()))))
         print(eid, flush=True)
     d = pd.concat(out, ignore_index=True)
     tag = f"{first}_{last}" + ("_hourly" if hourly else "")

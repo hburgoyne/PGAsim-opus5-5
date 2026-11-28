@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 
 from pgasim.http import REPO
-from pgasim.markets.backtest import KELLY, MAX_DEPLOYED, FILL_SHARE, EDGE, Book, fee_pc, kelly_targets
+from pgasim.markets.backtest import KELLY, MAX_DEPLOYED, FILL_SHARE, EDGE, Book, audit_book, fee_pc, kelly_targets
 
 P = REPO / "data" / "processed"
 SPLIT = pd.Timestamp("2026-07-01", tz="UTC")
@@ -30,18 +30,21 @@ def signals(d: pd.DataFrame, w_blend: float = W_BLEND, k_sharp: float = K_SHARP)
     d = d.sort_values(["event_id", "target", "player_id", "time"]).copy()
     g = d.groupby(["event_id", "target", "player_id"])
     stale = g.p.shift(1).where(g.time.diff() == pd.Timedelta(hours=1))
+    # no stale value -> no stale signal at that snapshot (was: fell back to the fresh simulator)
+    stale_ok = stale.notna().groupby([d.event_id.values, d.target.values, d.time.values]).transform("all").values
     lm, ls = np.log(np.maximum(d.mkt, 1e-9)), np.log(np.maximum(d.p, 1e-9))
     key = [d.event_id.values, d.target.values, d.time.values]
     d["blend"] = norm(np.exp((1 - w_blend) * lm + w_blend * ls))
     d["market"] = norm(d.mkt)
     d["sharpened"] = norm(np.maximum(d.mkt, 1e-12) ** k_sharp)
-    d["stale_blend"] = norm(np.exp((1 - w_blend) * lm + w_blend * np.log(np.maximum(stale.fillna(d.p), 1e-9))))
+    d["stale_blend"] = np.where(stale_ok, norm(np.exp((1 - w_blend) * lm + w_blend *
+                                                      np.log(np.maximum(stale.fillna(d.p), 1e-9)))), np.nan)
     d["sim"] = norm(d.p)
     return d
 
 
 def run_round(x: pd.DataFrame, c: pd.DataFrame, sig: str, bankroll: float,
-              exit_rule: str = "flip") -> tuple[float, Book]:
+              exit_rule: str = "flip", skip_done: bool = True) -> tuple[float, Book]:
     """Backtest one event-round (or event). exit_rule: 'flip' = sell only when the edge has
     flipped (H2/H3); 'converge' = also sell once the market has reached the model (H3b)."""
     book = Book(bankroll)
@@ -51,19 +54,30 @@ def run_round(x: pd.DataFrame, c: pd.DataFrame, sig: str, bankroll: float,
     times = sorted(x.time.unique())
     for t in times:
         s = x[(x.time == t) & x.ticker.notna()]
-        last = cc[cc.time <= t].groupby("ticker").last()
+        # never decide once the estimated state says the round is over (the estimate can run
+        # ahead of the real finish and know the result before the market: KNOWN_ISSUES #5)
+        if skip_done and "round_done" in s and s.round_done.astype(bool).any():
+            continue
+        # a missing signal is no signal (was: p = 0, i.e. buy NO on everyone)
+        s = s[s[sig].notna()]
+        # last candle per ticker as a whole row (groupby.last() mixes columns across candles)
+        last = cc[cc.time <= t].groupby("ticker").tail(1).set_index("ticker")
         s = s[s.ticker.isin(last.index)]
         if s.empty:
             continue
         q = last.loc[s.ticker]
         bid, ask = q.bid_close.fillna(0).to_numpy(), q.ask_close.fillna(1).to_numpy()
-        p = s[sig].fillna(0).to_numpy()
+        p = s[sig].to_numpy()
         mk = s.ticker.to_numpy()
-        nxt = by_t.get(t + pd.Timedelta(hours=1))
+        # first candle whose whole hour lies after t (candle time = end of its hour), so the
+        # off-hour pre-round decision (tee time - 1 h) can fill too
+        nxt = by_t.get((t + pd.Timedelta(hours=1)).ceil("h"))
         nxt = nxt.set_index("ticker") if nxt is not None else None
+        used = {}                                  # contracts filled per market this hour
 
         def fill(m, side, action, n, price):
-            """Next-hour fill rule; returns contracts filled."""
+            """Next-hour fill rule; returns contracts filled. At most FILL_SHARE of the hour's
+            volume per market across all legs (YES and NO orders draw on the same trades)."""
             if nxt is None or m not in nxt.index or n <= 0:
                 return 0
             r = nxt.loc[m]
@@ -74,7 +88,10 @@ def run_round(x: pd.DataFrame, c: pd.DataFrame, sig: str, bankroll: float,
                 ok = (r.bid_high >= 1 - price) if action == "buy" else (r.ask_low <= 1 - price)
             if not ok or not np.isfinite(vol):
                 return 0
-            k = int(min(n, math.floor(FILL_SHARE * vol)))
+            k = int(min(n, math.floor(FILL_SHARE * vol) - used.get(m, 0)))
+            if k <= 0:
+                return 0
+            used[m] = used.get(m, 0) + k
             book.trade(t, m, side, action, k, price)
             return k
 
@@ -105,8 +122,7 @@ def run_round(x: pd.DataFrame, c: pd.DataFrame, sig: str, bankroll: float,
     y = x.drop_duplicates("ticker").set_index("ticker").y
     pay = {m: math.floor(100 * v + 1e-9) / 100 for m, v in y.items() if pd.notna(m)}
     book.settle(pay)
-    total = bankroll + sum(r[-1] for r in book.ledger)
-    assert abs(total - book.cash) < 1e-6, "ledger does not reconcile"
+    audit_book(book, bankroll)
     return book.cash / bankroll - 1, book
 
 
