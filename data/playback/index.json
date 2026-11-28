@@ -1,0 +1,1138 @@
+[
+{
+"id": "401811931",
+"name": "WM Phoenix Open",
+"start": "2026-02-05",
+"code": "WMPO26",
+"frames": 49,
+"settled": {
+"R1": {
+"pnl": 23.52,
+"R": 0.023520000000000096,
+"bankroll_after": 1023.52,
+"fills": 5
+},
+"W": {
+"pnl": -34.11,
+"R": -0.0341099999999999,
+"bankroll_after": 965.89,
+"fills": 7
+}
+},
+"bank_after": 1023.5200000000001
+},
+{
+"id": "401811932",
+"name": "AT&T Pebble Beach Pro-Am",
+"start": "2026-02-12",
+"code": "ATPBP26",
+"frames": 40,
+"settled": {
+"R1": {
+"pnl": 45.55,
+"R": 0.04555000000000018,
+"bankroll_after": 1045.55,
+"fills": 4
+},
+"W": {
+"pnl": 20.79,
+"R": 0.020790000000000076,
+"bankroll_after": 1020.79,
+"fills": 4
+}
+},
+"bank_after": 1045.5500000000002
+},
+{
+"id": "401811933",
+"name": "The Genesis Invitational",
+"start": "2026-02-19",
+"code": "THGI26",
+"frames": 52,
+"settled": {
+"R1": {
+"pnl": 62.98,
+"R": 0.06298000000000002,
+"bankroll_after": 1062.98,
+"fills": 15
+},
+"W": {
+"pnl": 14.27,
+"R": 0.014269999999999982,
+"bankroll_after": 1014.27,
+"fills": 5
+}
+},
+"bank_after": 1062.98
+},
+{
+"id": "401811934",
+"name": "Cognizant Classic in The Palm Beaches",
+"start": "2026-02-26",
+"code": "COCITPB26",
+"frames": 52,
+"settled": {
+"R1": {
+"pnl": 111.37,
+"R": 0.11136999999999989,
+"bankroll_after": 1111.37,
+"fills": 5
+},
+"R2": {
+"pnl": 104.3,
+"R": 0.10429999999999995,
+"bankroll_after": 1215.67,
+"fills": 10
+},
+"R3": {
+"pnl": 54.96,
+"R": 0.05496000000000004,
+"bankroll_after": 1270.63,
+"fills": 7
+},
+"W": {
+"pnl": -249.87,
+"R": -0.24987000000000023,
+"bankroll_after": 750.13,
+"fills": 30
+}
+},
+"bank_after": 1270.6299999999999
+},
+{
+"id": "401811935",
+"name": "Arnold Palmer Invitational pres. by Mastercard",
+"start": "2026-03-05",
+"code": "ARPIPBM26",
+"frames": 54,
+"settled": {
+"R1": {
+"pnl": 674.38,
+"R": 0.6743800000000001,
+"bankroll_after": 1674.38,
+"fills": 5
+},
+"R2": {
+"pnl": 44.38,
+"R": 0.04438000000000011,
+"bankroll_after": 1718.76,
+"fills": 13
+},
+"R3": {
+"pnl": 99.76,
+"R": 0.058041844120179785,
+"bankroll_after": 1818.52,
+"fills": 10
+},
+"W": {
+"pnl": 212.04,
+"R": 0.21204000000000042,
+"bankroll_after": 1212.04,
+"fills": 20
+}
+},
+"bank_after": 1818.5200000000004
+},
+{
+"id": "401811936",
+"name": "Puerto Rico Open",
+"start": "2026-03-05",
+"code": "PURO26",
+"frames": 53,
+"settled": {
+"R1": {
+"pnl": -74.74,
+"R": -0.07473999999999978,
+"bankroll_after": 925.26,
+"fills": 22
+},
+"W": {
+"pnl": -28.48,
+"R": -0.02848000000000002,
+"bankroll_after": 971.52,
+"fills": 20
+}
+},
+"bank_after": 925.2600000000002
+},
+{
+"id": "401811937",
+"name": "THE PLAYERS Championship",
+"start": "2026-03-12",
+"code": "THPC26",
+"frames": 59,
+"settled": {
+"R1": {
+"pnl": 21.43,
+"R": 0.021430000000000178,
+"bankroll_after": 1021.43,
+"fills": 11
+},
+"R2": {
+"pnl": 35.79,
+"R": 0.03579000000000019,
+"bankroll_after": 1057.22,
+"fills": 9
+},
+"R3": {
+"pnl": -21.05,
+"R": -0.02105000000000007,
+"bankroll_after": 1036.17,
+"fills": 7
+},
+"W": {
+"pnl": -84.54,
+"R": -0.08453999999999996,
+"bankroll_after": 915.46,
+"fills": 11
+}
+},
+"bank_after": 1036.17
+},
+{
+"id": "401811938",
+"name": "Valspar Championship",
+"start": "2026-03-19",
+"code": "VAC26",
+"frames": 60,
+"settled": {
+"R1": {
+"pnl": 11.43,
+"R": 0.01142999999999995,
+"bankroll_after": 1011.43,
+"fills": 2
+},
+"R2": {
+"pnl": -117.94,
+"R": -0.1166071799333615,
+"bankroll_after": 893.49,
+"fills": 11
+},
+"R3": {
+"pnl": -0.91,
+"R": -0.0010184781027207557,
+"bankroll_after": 892.58,
+"fills": 3
+},
+"W": {
+"pnl": -22.86,
+"R": -0.022860000000000012,
+"bankroll_after": 977.14,
+"fills": 8
+}
+},
+"bank_after": 892.5800000000002
+},
+{
+"id": "401811939",
+"name": "Texas Children's Houston Open",
+"start": "2026-03-26",
+"code": "TECHO26",
+"frames": 56,
+"settled": {
+"R1": {
+"pnl": -6.23,
+"R": -0.0062300000000000185,
+"bankroll_after": 993.77,
+"fills": 11
+},
+"R2": {
+"pnl": -63.63,
+"R": -0.0636300000000001,
+"bankroll_after": 930.14,
+"fills": 8
+},
+"R3": {
+"pnl": 172.39,
+"R": 0.18533769110026435,
+"bankroll_after": 1102.53,
+"fills": 8
+},
+"W": {
+"pnl": 11.52,
+"R": 0.011519999999999982,
+"bankroll_after": 1011.52,
+"fills": 5
+}
+},
+"bank_after": 1102.5299999999997
+},
+{
+"id": "401811940",
+"name": "Valero Texas Open",
+"start": "2026-04-02",
+"code": "VATO26",
+"frames": 52,
+"settled": {
+"R1": {
+"pnl": -115.22,
+"R": -0.11522000000000014,
+"bankroll_after": 884.78,
+"fills": 16
+},
+"R2": {
+"pnl": 94.46,
+"R": 0.10676100273514338,
+"bankroll_after": 979.24,
+"fills": 16
+},
+"R3": {
+"pnl": 55.77,
+"R": 0.05695233037866075,
+"bankroll_after": 1035.01,
+"fills": 4
+},
+"W": {
+"pnl": 122.54,
+"R": 0.12253999999999997,
+"bankroll_after": 1122.54,
+"fills": 27
+}
+},
+"bank_after": 1035.0099999999998
+},
+{
+"id": "401811941",
+"name": "Masters Tournament",
+"start": "2026-04-09",
+"code": "MAST26",
+"frames": 55,
+"settled": {
+"R1": {
+"pnl": 19.66,
+"R": 0.019658999999999878,
+"bankroll_after": 1019.66,
+"fills": 6
+},
+"R2": {
+"pnl": -22.6,
+"R": -0.02259999999999991,
+"bankroll_after": 997.06,
+"fills": 9
+},
+"R3": {
+"pnl": -32.76,
+"R": -0.0328566313528086,
+"bankroll_after": 964.3,
+"fills": 5
+},
+"W": {
+"pnl": -28.59,
+"R": -0.028592000000000097,
+"bankroll_after": 971.41,
+"fills": 7
+}
+},
+"bank_after": 964.299
+},
+{
+"id": "401811942",
+"name": "RBC Heritage",
+"start": "2026-04-16",
+"code": "RBH26",
+"frames": 58,
+"settled": {
+"R1": {
+"pnl": -37.6,
+"R": -0.037601,
+"bankroll_after": 962.4,
+"fills": 14
+},
+"R2": {
+"pnl": -70.72,
+"R": -0.07071999999999991,
+"bankroll_after": 891.68,
+"fills": 9
+},
+"R3": {
+"pnl": -61.67,
+"R": -0.06166999999999996,
+"bankroll_after": 830.01,
+"fills": 5
+},
+"W": {
+"pnl": -67.97,
+"R": -0.06796599999999989,
+"bankroll_after": 932.03,
+"fills": 16
+}
+},
+"bank_after": 830.0090000000001
+},
+{
+"id": "401811944",
+"name": "Cadillac Championship",
+"start": "2026-04-30",
+"code": "CAC26",
+"frames": 53,
+"settled": {
+"R1": {
+"pnl": -3.44,
+"R": -0.003442000000000007,
+"bankroll_after": 996.56,
+"fills": 11
+},
+"R2": {
+"pnl": -8.28,
+"R": -0.008308598194987119,
+"bankroll_after": 988.28,
+"fills": 6
+},
+"R3": {
+"pnl": 12.26,
+"R": 0.012405416289748422,
+"bankroll_after": 1000.54,
+"fills": 4
+},
+"W": {
+"pnl": -73.02,
+"R": -0.07302400000000012,
+"bankroll_after": 926.98,
+"fills": 19
+}
+},
+"bank_after": 1000.538
+},
+{
+"id": "401811945",
+"name": "Truist Championship",
+"start": "2026-05-07",
+"code": "TRC26",
+"frames": 48,
+"settled": {
+"R1": {
+"pnl": -72.27,
+"R": -0.07226900000000035,
+"bankroll_after": 927.73,
+"fills": 17
+},
+"R2": {
+"pnl": 406.44,
+"R": 0.43810113060790234,
+"bankroll_after": 1334.17,
+"fills": 25
+},
+"R3": {
+"pnl": -32.73,
+"R": -0.024532087715892346,
+"bankroll_after": 1301.44,
+"fills": 17
+},
+"W": {
+"pnl": 49.84,
+"R": 0.04983999999999969,
+"bankroll_after": 1049.84,
+"fills": 40
+}
+},
+"bank_after": 1301.4409999999996
+},
+{
+"id": "401811946",
+"name": "ONEflight Myrtle Beach Classic",
+"start": "2026-05-07",
+"code": "ONMBC26",
+"frames": 58,
+"settled": {
+"R1": {
+"pnl": -130.15,
+"R": -0.13014800000000037,
+"bankroll_after": 869.85,
+"fills": 27
+},
+"R2": {
+"pnl": 151.72,
+"R": 0.1517199999999998,
+"bankroll_after": 1021.57,
+"fills": 24
+},
+"R3": {
+"pnl": -6.39,
+"R": -0.006255065722240055,
+"bankroll_after": 1015.18,
+"fills": 12
+},
+"W": {
+"pnl": -122.03,
+"R": -0.12203300000000013,
+"bankroll_after": 877.97,
+"fills": 27
+}
+},
+"bank_after": 1015.1819999999992
+},
+{
+"id": "401811948",
+"name": "THE CJ CUP Byron Nelson",
+"start": "2026-05-21",
+"code": "THCCBN26",
+"frames": 54,
+"settled": {
+"R1": {
+"pnl": -147.75,
+"R": -0.14775199999999994,
+"bankroll_after": 852.25,
+"fills": 9
+},
+"R2": {
+"pnl": -101.22,
+"R": -0.11876824586270665,
+"bankroll_after": 751.03,
+"fills": 19
+},
+"R3": {
+"pnl": 30.84,
+"R": 0.04106371533418199,
+"bankroll_after": 781.87,
+"fills": 5
+},
+"W": {
+"pnl": 18.8,
+"R": 0.018803999999999974,
+"bankroll_after": 1018.8,
+"fills": 5
+}
+},
+"bank_after": 781.868
+},
+{
+"id": "401811949",
+"name": "Charles Schwab Challenge",
+"start": "2026-05-28",
+"code": "CHSC26",
+"frames": 55,
+"settled": {
+"R1": {
+"pnl": -14.43,
+"R": -0.014429000000000088,
+"bankroll_after": 985.57,
+"fills": 16
+},
+"R2": {
+"pnl": -248.79,
+"R": -0.25243234632512535,
+"bankroll_after": 736.78,
+"fills": 36
+},
+"R3": {
+"pnl": 137.49,
+"R": 0.18660904665022615,
+"bankroll_after": 874.27,
+"fills": 44
+},
+"W": {
+"pnl": -152.21,
+"R": -0.1522080000000002,
+"bankroll_after": 847.79,
+"fills": 22
+}
+},
+"bank_after": 874.2710000000001
+},
+{
+"id": "401811950",
+"name": "the Memorial Tournament pres. by Workday",
+"start": "2026-06-04",
+"code": "THMTPBW26",
+"frames": 52,
+"settled": {
+"R1": {
+"pnl": 59.9,
+"R": 0.05989799999999991,
+"bankroll_after": 1059.9,
+"fills": 15
+},
+"R2": {
+"pnl": 85.65,
+"R": 0.08080966281661053,
+"bankroll_after": 1145.55,
+"fills": 24
+},
+"R3": {
+"pnl": 216.85,
+"R": 0.18929804774658063,
+"bankroll_after": 1362.4,
+"fills": 12
+},
+"W": {
+"pnl": 30.06,
+"R": 0.030059000000000197,
+"bankroll_after": 1030.06,
+"fills": 10
+}
+},
+"bank_after": 1362.3979999999997
+},
+{
+"id": "401811951",
+"name": "RBC Canadian Open",
+"start": "2026-06-11",
+"code": "RBBCAN26",
+"frames": 55,
+"settled": {
+"R1": {
+"pnl": -60.95,
+"R": -0.060953999999999835,
+"bankroll_after": 939.05,
+"fills": 12
+},
+"R2": {
+"pnl": -225.89,
+"R": -0.22588999999999987,
+"bankroll_after": 713.16,
+"fills": 26
+},
+"R3": {
+"pnl": -30.87,
+"R": -0.043286461868090244,
+"bankroll_after": 682.29,
+"fills": 18
+},
+"W": {
+"pnl": 39.59,
+"R": 0.03958699999999999,
+"bankroll_after": 1039.59,
+"fills": 11
+}
+},
+"bank_after": 682.2860000000005
+},
+{
+"id": "401811952",
+"name": "U.S. Open",
+"start": "2026-06-18",
+"code": "USO26",
+"frames": 60,
+"settled": {
+"R1": {
+"pnl": 18.16,
+"R": 0.01815899999999999,
+"bankroll_after": 1018.16,
+"fills": 10
+},
+"R2": {
+"pnl": 29.43,
+"R": 0.029430000000000064,
+"bankroll_after": 1047.59,
+"fills": 4
+},
+"R3": {
+"pnl": 18.74,
+"R": 0.01874000000000012,
+"bankroll_after": 1066.33,
+"fills": 6
+},
+"W": {
+"pnl": 20.71,
+"R": 0.020707000000000107,
+"bankroll_after": 1020.71,
+"fills": 11
+}
+},
+"bank_after": 1066.3290000000002
+},
+{
+"id": "401811953",
+"name": "Travelers Championship",
+"start": "2026-06-25",
+"code": "TRAV26",
+"frames": 56,
+"settled": {
+"R1": {
+"pnl": 277.9,
+"R": 0.27789999999999987,
+"bankroll_after": 1277.9,
+"fills": 6
+},
+"R2": {
+"pnl": 37.68,
+"R": 0.029485875264105583,
+"bankroll_after": 1315.58,
+"fills": 14
+},
+"R3": {
+"pnl": 160.13,
+"R": 0.12171817753386344,
+"bankroll_after": 1475.71,
+"fills": 5
+},
+"W": {
+"pnl": 28.4,
+"R": 0.028402000000000045,
+"bankroll_after": 1028.4,
+"fills": 8
+}
+},
+"bank_after": 1475.7100000000005
+},
+{
+"id": "401811954",
+"name": "John Deere Classic",
+"start": "2026-07-02",
+"code": "JODC26",
+"frames": 55,
+"settled": {
+"R1": {
+"pnl": 31.74,
+"R": 0.03174299999999994,
+"bankroll_after": 1031.74,
+"fills": 6
+},
+"R2": {
+"pnl": -34.37,
+"R": -0.034369999999999894,
+"bankroll_after": 997.37,
+"fills": 8
+},
+"R3": {
+"pnl": 187.15,
+"R": 0.1871500000000001,
+"bankroll_after": 1184.52,
+"fills": 9
+},
+"W": {
+"pnl": -45.46,
+"R": -0.04545799999999986,
+"bankroll_after": 954.54,
+"fills": 7
+}
+},
+"bank_after": 1184.5230000000001
+},
+{
+"id": "401811955",
+"name": "Genesis Scottish Open",
+"start": "2026-07-09",
+"code": "GESO26",
+"frames": 60,
+"settled": {
+"R1": {
+"pnl": 327.28,
+"R": 0.3272750000000003,
+"bankroll_after": 1327.28,
+"fills": 24
+},
+"R2": {
+"pnl": 38.44,
+"R": 0.028961594243845337,
+"bankroll_after": 1365.72,
+"fills": 28
+},
+"R3": {
+"pnl": 125.79,
+"R": 0.09210560036317969,
+"bankroll_after": 1491.51,
+"fills": 20
+},
+"W": {
+"pnl": 157.73,
+"R": 0.15772799999999984,
+"bankroll_after": 1157.73,
+"fills": 36
+}
+},
+"bank_after": 1491.505
+},
+{
+"id": "401811956",
+"name": "ISCO Championship",
+"start": "2026-07-09",
+"code": "ISC26",
+"frames": 58,
+"settled": {
+"R1": {
+"pnl": -34.99,
+"R": -0.03498600000000022,
+"bankroll_after": 965.01,
+"fills": 6
+},
+"R2": {
+"pnl": 106.07,
+"R": 0.10991550381652501,
+"bankroll_after": 1071.08,
+"fills": 19
+},
+"R3": {
+"pnl": 365.92,
+"R": 0.3416352032146873,
+"bankroll_after": 1437.0,
+"fills": 13
+},
+"W": {
+"pnl": 103.7,
+"R": 0.10370299999999975,
+"bankroll_after": 1103.7,
+"fills": 11
+}
+},
+"bank_after": 1437.004
+},
+{
+"id": "401811958",
+"name": "Corales Puntacana Championship",
+"start": "2026-07-16",
+"code": "COPC26",
+"frames": 50,
+"settled": {
+"R1": {
+"pnl": -29.34,
+"R": -0.029335000000000035,
+"bankroll_after": 970.66,
+"fills": 10
+},
+"R2": {
+"pnl": 80.26,
+"R": 0.08026000000000022,
+"bankroll_after": 1050.93,
+"fills": 8
+},
+"R3": {
+"pnl": 38.9,
+"R": 0.03701501058591292,
+"bankroll_after": 1089.83,
+"fills": 7
+},
+"W": {
+"pnl": -106.0,
+"R": -0.106,
+"bankroll_after": 894.0,
+"fills": 35
+}
+},
+"bank_after": 1089.8250000000007
+},
+{
+"id": "401811959",
+"name": "3M Open",
+"start": "2026-07-23",
+"code": "3MO26",
+"frames": 56,
+"settled": {
+"R1": {
+"pnl": 7.23,
+"R": 0.007231999999999971,
+"bankroll_after": 1007.23,
+"fills": 3
+},
+"R2": {
+"pnl": 15.15,
+"R": 0.015149999999999863,
+"bankroll_after": 1022.38,
+"fills": 20
+},
+"R3": {
+"pnl": -8.52,
+"R": -0.008333480049531373,
+"bankroll_after": 1013.86,
+"fills": 8
+},
+"W": {
+"pnl": 39.08,
+"R": 0.03907500000000005,
+"bankroll_after": 1039.08,
+"fills": 14
+}
+},
+"bank_after": 1013.8619999999999
+},
+{
+"id": "401811960",
+"name": "Rocket Classic",
+"start": "2026-07-30",
+"code": "ROC26",
+"frames": 56,
+"settled": {
+"R1": {
+"pnl": 104.86,
+"R": 0.10486000000000013,
+"bankroll_after": 1104.86,
+"fills": 9
+},
+"R2": {
+"pnl": 130.23,
+"R": 0.11787013739297307,
+"bankroll_after": 1235.09,
+"fills": 21
+},
+"R3": {
+"pnl": -194.94,
+"R": -0.15783465172578534,
+"bankroll_after": 1040.15,
+"fills": 18
+},
+"W": {
+"pnl": 4.28,
+"R": 0.004276000000000067,
+"bankroll_after": 1004.28,
+"fills": 10
+}
+},
+"bank_after": 1040.15
+},
+{
+"id": "401811961",
+"name": "Wyndham Championship",
+"start": "2026-08-06",
+"code": "WYC26",
+"frames": 60,
+"settled": {
+"R1": {
+"pnl": 224.27,
+"R": 0.2242739999999999,
+"bankroll_after": 1224.27,
+"fills": 17
+},
+"R2": {
+"pnl": 84.5,
+"R": 0.0690204970455962,
+"bankroll_after": 1308.77,
+"fills": 32
+},
+"R3": {
+"pnl": 334.0,
+"R": 0.25520066871744107,
+"bankroll_after": 1642.77,
+"fills": 41
+},
+"W": {
+"pnl": -29.01,
+"R": -0.029006000000000084,
+"bankroll_after": 970.99,
+"fills": 42
+}
+},
+"bank_after": 1642.7740000000003
+},
+{
+"id": "401811962",
+"name": "FedEx St. Jude Championship",
+"start": "2026-08-13",
+"code": "FESJC26",
+"frames": 52,
+"settled": {
+"R1": {
+"pnl": 8.69,
+"R": 0.008694999999999937,
+"bankroll_after": 1008.69,
+"fills": 14
+},
+"R2": {
+"pnl": -69.94,
+"R": -0.06993999999999995,
+"bankroll_after": 938.75,
+"fills": 11
+},
+"R3": {
+"pnl": -4.38,
+"R": -0.004379999999999996,
+"bankroll_after": 934.38,
+"fills": 3
+},
+"W": {
+"pnl": 5.24,
+"R": 0.00523599999999999,
+"bankroll_after": 1005.24,
+"fills": 5
+}
+},
+"bank_after": 934.375
+},
+{
+"id": "401811963",
+"name": "BMW Championship",
+"start": "2026-08-20",
+"code": "BMC26",
+"frames": 50,
+"settled": {
+"R1": {
+"pnl": -31.17,
+"R": -0.031174999999999956,
+"bankroll_after": 968.83,
+"fills": 8
+},
+"R2": {
+"pnl": -98.41,
+"R": -0.10157665213015762,
+"bankroll_after": 870.42,
+"fills": 9
+},
+"R3": {
+"pnl": 18.62,
+"R": 0.02139209457557589,
+"bankroll_after": 889.03,
+"fills": 4
+},
+"W": {
+"pnl": -10.17,
+"R": -0.010174999999999955,
+"bankroll_after": 989.83,
+"fills": 15
+}
+},
+"bank_after": 889.035
+},
+{
+"id": "401811964",
+"name": "TOUR Championship",
+"start": "2026-08-27",
+"code": "TOC26",
+"frames": 42,
+"settled": {
+"R1": {
+"pnl": 30.31,
+"R": 0.03030799999999999,
+"bankroll_after": 1030.31,
+"fills": 13
+},
+"R2": {
+"pnl": -34.96,
+"R": -0.0339316010358068,
+"bankroll_after": 995.35,
+"fills": 9
+},
+"R3": {
+"pnl": -45.8,
+"R": -0.04601405739500162,
+"bankroll_after": 949.55,
+"fills": 9
+},
+"W": {
+"pnl": -58.83,
+"R": -0.05882899999999984,
+"bankroll_after": 941.17,
+"fills": 16
+}
+},
+"bank_after": 949.5479999999999
+},
+{
+"id": "401850914",
+"name": "Biltmore Championship Asheville",
+"start": "2026-09-17",
+"code": "BICA26",
+"frames": 51,
+"settled": {
+"R1": {
+"pnl": 147.66,
+"R": 0.1476579999999999,
+"bankroll_after": 1147.66,
+"fills": 19
+},
+"R2": {
+"pnl": 133.02,
+"R": 0.13301999999999997,
+"bankroll_after": 1280.68,
+"fills": 12
+},
+"R3": {
+"pnl": -91.72,
+"R": -0.07161831467394617,
+"bankroll_after": 1188.96,
+"fills": 6
+},
+"W": {
+"pnl": 48.96,
+"R": 0.04896199999999999,
+"bankroll_after": 1048.96,
+"fills": 11
+}
+},
+"bank_after": 1188.9579999999999
+},
+{
+"id": "401850915",
+"name": "Bank of Utah Championship",
+"start": "2026-10-01",
+"code": "BAOUC26",
+"frames": 55,
+"settled": {
+"R1": {
+"pnl": -249.21,
+"R": -0.24921000000000004,
+"bankroll_after": 750.79,
+"fills": 12
+},
+"R2": {
+"pnl": -33.22,
+"R": -0.04424672678112422,
+"bankroll_after": 717.57,
+"fills": 28
+},
+"R3": {
+"pnl": -17.17,
+"R": -0.02392797915186002,
+"bankroll_after": 700.4,
+"fills": 5
+},
+"W": {
+"pnl": -7.88,
+"R": -0.007884999999999991,
+"bankroll_after": 992.12,
+"fills": 24
+}
+},
+"bank_after": 700.3999999999995
+},
+{
+"id": "401850916",
+"name": "Baycurrent Classic",
+"start": "2026-10-08",
+"code": "BAC26",
+"frames": 40,
+"settled": {
+"R1": {
+"pnl": -0.46,
+"R": -0.0004579999999998563,
+"bankroll_after": 999.54,
+"fills": 7
+},
+"R2": {
+"pnl": 21.4,
+"R": 0.021399999999999978,
+"bankroll_after": 1020.94,
+"fills": 1
+},
+"R3": {
+"pnl": -5.19,
+"R": -0.005189999999999941,
+"bankroll_after": 1015.75,
+"fills": 8
+},
+"W": {
+"pnl": 1.32,
+"R": 0.0013240000000001829,
+"bankroll_after": 1001.32,
+"fills": 13
+}
+},
+"bank_after": 1015.7520000000002
+},
+{
+"id": "401850917",
+"name": "Butterfield Bermuda Championship",
+"start": "2026-10-22",
+"code": "BUBC26",
+"frames": 38,
+"settled": {
+"R1": {
+"pnl": -115.0,
+"R": -0.115,
+"bankroll_after": 885.0,
+"fills": 10
+},
+"R2": {
+"pnl": 11.44,
+"R": 0.011439999999999714,
+"bankroll_after": 896.44,
+"fills": 19
+},
+"W": {
+"pnl": -6.82,
+"R": -0.006824000000000183,
+"bankroll_after": 993.18,
+"fills": 25
+}
+},
+"bank_after": 896.4399999999997
+}
+]
