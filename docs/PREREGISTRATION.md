@@ -11,7 +11,7 @@ entry and the entry itself is never edited afterwards (git history is the record
 | H1b | H1 rule, forward | events after 2026-11-28 | pending (needs live recordings) |
 | H2 | Trade round-leader markets with the model blend | fit Jan-Jun 2026, test Jul-Nov 2026 (45 event-rounds) | **Failed narrowly** (+1.4 % per round at $1k, CI -1.2 .. +4.1 %) |
 | H2b | H2 rules, forward, on live recordings | from 2026-12-01, evaluated after 60 event-rounds | pending |
-| H4 | Buy lesser-known players (OWGR > 20) priced 3-10c who are already close to the lead | Kalshi winner markets 2025-2026 | pending |
+| H4 | Buy lesser-known players (OWGR > 20) priced 3-10c who are already close to the lead | Kalshi winner markets 2025-2026 (80 events) | **Failed** (-1.5c per contract, -27 %, CI -2.3 .. -0.6c) |
 | H3 / H3b | Trade winner markets with the blend; hold vs take profit | fit 2025, test 2026 (39 events) | **Failed** (+1.7 % / +1.4 % per event, CIs include 0) |
 
 Re-runs after the 2026-11-28 code review (appended under each entry; exploratory, the registered
@@ -343,3 +343,28 @@ top 10 including ties; current round at least 3 under par after 9 or more holes 
 **Pass criterion.** Primary hold net per contract > 0 with the CI lower bound > 0, **and**
 positive in each season. Otherwise failed. Script: `scripts/test_h4_contenders.py` (written after
 this entry is committed).
+
+### H4 result (2026-11-29): **FAILED**
+
+`python -m scripts.test_h4_contenders` (entries in `data/processed/h4_contenders.parquet`). Net per
+contract, 95 % CI resampling events:
+
+| Group | Entries | Events | Wins | Mean ask | Hold | 95 % CI | Return | Drift (12 h, at the bid) |
+|---|---|---|---|---|---|---|---|---|
+| **Primary: OWGR > 20, within 3** | 2,118 | 80 | 84 | 5.1c | **-1.47c** | -2.32 .. -0.57 | -27 % | -2.08c |
+| primary, 2025 | 1,044 | 37 | 37 | 5.1c | -1.93c | -3.01 .. -0.72 | -35 % | -2.66c |
+| primary, 2026 | 1,074 | 43 | 47 | 5.1c | -1.03c | -2.29 .. +0.26 | -19 % | -1.52c |
+| (a) OWGR top 20, within 3 | 441 | 53 | 27 | 6.1c | -0.35c | -3.09 .. +2.69 | -5 % | -2.16c |
+| (b) OWGR > 20, not within 3 | 2,397 | 80 | 60 | 4.1c | -1.90c | -2.55 .. -1.15 | -43 % | -2.47c |
+| (c1) OWGR > 20, within 5 | 2,873 | 80 | 97 | 4.7c | -1.65c | | -33 % | |
+| (c2) OWGR > 20, top 10 | 2,482 | 80 | 98 | 4.9c | -1.32c | | -25 % | |
+| (c3) OWGR > 20, round <= -3 | 2,545 | 80 | 95 | 4.8c | -1.35c | | -27 % | |
+
+(Wins count entries on the eventual winner; one winner can be entered in up to three rounds.)
+Negative in every round (R1 -1.61c, R2 -1.47c, R3 -1.30c) and under every "playing well"
+definition. The primary group wins 4.0 % of the time at a mean price of 5.1c (3-5c: 2.8 % at
+3.5c; 5-7.5c: 5.0 % at 5.9c; 7.5-10c: 6.2 % at 8.9c): the favourite-longshot bias of the market
+audit, slightly smaller for players near the lead than for those further back (b), and no
+under-pricing. The drift exit is worse than holding because buying at the ask and selling at the
+bid pays the spread and two fees. A few successful trades by hand are well within chance at these
+prices (about 1 win in 20-25 entries).
