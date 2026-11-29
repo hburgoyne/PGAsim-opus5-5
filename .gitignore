@@ -12,3 +12,4 @@ data/live/
 ui/live_state.json
 ui/index.html
 ui/playback
+*.egg-info/
