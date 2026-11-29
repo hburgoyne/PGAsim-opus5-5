@@ -11,6 +11,7 @@ entry and the entry itself is never edited afterwards (git history is the record
 | H1b | H1 rule, forward | events after 2026-11-28 | pending (needs live recordings) |
 | H2 | Trade round-leader markets with the model blend | fit Jan-Jun 2026, test Jul-Nov 2026 (45 event-rounds) | **Failed narrowly** (+1.4 % per round at $1k, CI -1.2 .. +4.1 %) |
 | H2b | H2 rules, forward, on live recordings | from 2026-12-01, evaluated after 60 event-rounds | pending |
+| H4 | Buy lesser-known players (OWGR > 20) priced 3-10c who are already close to the lead | Kalshi winner markets 2025-2026 | pending |
 | H3 / H3b | Trade winner markets with the blend; hold vs take profit | fit 2025, test 2026 (39 events) | **Failed** (+1.7 % / +1.4 % per event, CIs include 0) |
 
 Re-runs after the 2026-11-28 code review (appended under each entry; exploratory, the registered
@@ -296,3 +297,49 @@ market's reaction to eagles and doubles lands within ~10-20 minutes of the estim
 backtest with the registered constants is negative from a 15-minute delay on (test -0.65 %), so
 the tradable part is minutes-fast and within the historical timing uncertainty. H2b remains the
 test.
+
+## H4: lesser-known contenders are under-priced in winner markets (registered 2026-11-29)
+
+**Origin.** The owner traded this by hand in one or two rounds in early 2026 with some success:
+buying lesser-known players priced about 3-10c who had started well but whom the market "did not
+believe in yet". That brief trial is too small to count as a discovery set, so all events are
+used (owner's decision); no parameter below is fitted on the data, and the rule is fixed before
+any number is computed. The market audit's favourite-longshot bias (longshots over-priced in
+general) is the prior against it.
+
+**Data.** Kalshi tournament-winner markets with hourly candles, 2025 and 2026: the events of
+`market_panel_1h` whose winner is quoted (`audit_market_vs_b0.winner_quoted > 0.9`). Tickers
+mapped to ESPN players with `pgasim.names.match`. Player state from `snapshots_1h` (estimated hole
+times). World ranking from `owgr_weekly`: the latest week ending at least one day before the
+event's start; players with no ranking count as outside the top 20. Top-N books are not used
+(their candles exist only for markets with > 100 contracts traded, which depends on the outcome:
+KNOWN_ISSUES #3).
+
+**Entry rule (primary).** At each on-the-hour snapshot t from the first tee time of round 1 to
+the first tee time of round 4, for each alive player:
+* OWGR rank > 20 (or unranked);
+* the player has completed at least 9 holes of the event, and in the state **one hour before t**
+  (robust to the hole-time estimates, KNOWN_ISSUES #5) he is within 3 strokes of the lead among
+  alive players;
+* the usable Kalshi quote at t (last hourly candle at or before t; placeholder quotes dropped as in
+  `quote_grid`) has an ask of at least 3c and at most 10c.
+The first such snapshot per (event, player, round being played) is an entry: buy at the ask at t,
+filled only if the next hour's candle has ask low <= that price (else no entry). Unit: one
+contract per entry; Kalshi's taker fee for a 100-contract order (rounded up, per contract).
+
+**Outcomes.**
+* **Primary (hold):** net per contract = settlement payout - ask - fee. Mean per entry with a 95 %
+  bootstrap CI resampling **events**. Also the return on cost.
+* **Secondary (drift):** exit at the bid of the on-the-hour snapshot 12 h after entry (or the
+  last snapshot before the winner is known, if sooner), minus the sell fee: net = exit - ask -
+  both fees. Same CI.
+* Reported each season separately.
+
+**Comparisons (reported, not pass criteria).** (a) Top-20 players under the same price and state
+conditions; (b) players outside the top 20 in the same price band who are **not** within 3 strokes
+of the lead; (c) alternative "playing well" definitions for the primary group: within 5 strokes;
+top 10 including ties; current round at least 3 under par after 9 or more holes of it.
+
+**Pass criterion.** Primary hold net per contract > 0 with the CI lower bound > 0, **and**
+positive in each season. Otherwise failed. Script: `scripts/test_h4_contenders.py` (written after
+this entry is committed).
