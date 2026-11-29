@@ -41,9 +41,10 @@ def signals(d: pd.DataFrame, w_blend: float = W_BLEND, k_sharp: float = K_SHARP)
 
 
 def run_round(x: pd.DataFrame, c: pd.DataFrame, sig: str, bankroll: float,
-              exit_rule: str = "flip") -> tuple[float, Book]:
+              exit_rule: str = "flip", sides: str = "both") -> tuple[float, Book]:
     """Backtest one event-round (or event). exit_rule: 'flip' = sell only when the edge has
-    flipped (H2/H3); 'converge' = also sell once the market has reached the model (H3b)."""
+    flipped (H2/H3); 'converge' = also sell once the market has reached the model (H3b).
+    sides: 'both' (registered rules) or 'yes' / 'no' to buy only one side (exploratory)."""
     book = Book(bankroll)
     tick = x.ticker.dropna().unique()
     cc = c[c.ticker.isin(tick)].sort_values("time")
@@ -95,7 +96,7 @@ def run_round(x: pd.DataFrame, c: pd.DataFrame, sig: str, bankroll: float,
         room = MAX_DEPLOYED * bankroll - book.cost
         if kcash <= 0 or room <= 0:
             continue
-        dy, dn = kelly_targets(p, ask, bid, held_y, held_n, kcash)
+        dy, dn = kelly_targets(p, ask, bid, held_y, held_n, kcash, sides)
         cost = (dy * (ask + 0.07 * ask * (1 - ask))).sum() + (dn * ((1 - bid) + 0.07 * bid * (1 - bid))).sum()
         scale = min(1.0, room / cost) if cost > 0 else 0.0
         for i, m in enumerate(mk):

@@ -78,15 +78,21 @@ class Book:
 
 
 def kelly_targets(p: np.ndarray, ask: np.ndarray, bid: np.ndarray, held_yes: np.ndarray,
-                  held_no: np.ndarray, kelly_cash: float) -> tuple[np.ndarray, np.ndarray]:
+                  held_no: np.ndarray, kelly_cash: float,
+                  sides: str = "both") -> tuple[np.ndarray, np.ndarray]:
     """Additional YES / NO contracts maximising sum_j p_j log(W_j) over outcomes j = 'market j
     wins' plus 'none of these', with W the Kelly sub-bankroll's wealth in each outcome.
-    Only legs passing the edge test may be bought."""
+    Only legs passing the edge test may be bought. sides = 'yes' / 'no' restricts new purchases
+    to one side (exploratory; the registered rules use 'both')."""
     n = len(p)
     cy = ask + np.array([fee_pc(a) for a in ask])
     cn = (1 - bid) + np.array([fee_pc(1 - b) for b in bid])
     ok_y = (p - cy >= EDGE) & (ask < 1)
     ok_n = ((1 - p) - cn >= EDGE) & (bid > 0)
+    if sides == "yes":
+        ok_n[:] = False
+    elif sides == "no":
+        ok_y[:] = False
     iy, inn = np.flatnonzero(ok_y), np.flatnonzero(ok_n)
     if len(iy) + len(inn) == 0 or kelly_cash <= 0:
         return np.zeros(n), np.zeros(n)

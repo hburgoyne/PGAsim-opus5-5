@@ -12,6 +12,7 @@ entry and the entry itself is never edited afterwards (git history is the record
 | H2 | Trade round-leader markets with the model blend | fit Jan-Jun 2026, test Jul-Nov 2026 (45 event-rounds) | **Failed narrowly** (+1.4 % per round at $1k, CI -1.2 .. +4.1 %) |
 | H2b | H2 rules, forward, on live recordings | from 2026-12-01, evaluated after 60 event-rounds | pending |
 | H3 / H3b | Trade winner markets with the blend; hold vs take profit | fit 2025, test 2026 (39 events) | **Failed** (+1.7 % / +1.4 % per event, CIs include 0) |
+| H4 / H4m | Buy NO only (blend; de-vigged market as a model-free longshot fade) | live recordings from 2026-12-01, round leaders after 60 event-rounds, winners after 20 events | pending |
 
 Fixed values the live engine uses from these registrations: round-leader blend weight 0.623 and
 sharpening 1.21 (H2); winner blend weight 0.698 and sharpening 1.133 (H3); edge 1c after fees,
@@ -200,3 +201,33 @@ G +1.33 % (CI -1.2 .. +3.9 %) vs +1.39 % holding: no difference.
 -0.06 (winner) and -0.07 (round leader); after moves larger than 0.3 in logit, the next hour
 gives back 7 % (winner) and 11 % (round leader) of the move, i.e. about 0.3c on a move from
 10 % to 13 %, well below spread plus fees. Not tradable at hourly resolution.
+
+## H4: buying NO only (registered 2026-11-29)
+
+Registered **before** the exploratory side split below (H2/H3, `scripts.explore_side_split`) was
+computed, and evaluated only on data recorded after this date. The H2 and H3 rules always allowed
+NO purchases, but no test asked whether the NO side earns on its own. Motivation: the
+favourite-longshot bias (MARKET_AUDIT section 4) means longshots are over-priced, and NO on an
+over-priced player is the direct way to trade that.
+
+**Data.** The live recordings of H2b (`data/live/`, from 2026-12-01): round-leader markets
+(R1-R3) and tournament-winner markets, order books recorded every poll.
+
+**Rules.** H2 rules exactly (edge >= 1c after fees, 0.25 multi-outcome Kelly, at most 50 %
+deployed, fills checked against recorded depth, taker fee per order, hold / edge-flip exit,
+fresh bankroll per event-round, $1,000), except that **only NO contracts may be bought**
+(`Engine(sides="no")`, `kelly_targets(..., sides="no")`, Kelly re-solved with only NO legs).
+Replayed on the recordings with `pgasim.live` after the fact; the live paper engine itself keeps
+trading both sides for H2b. Two signals, each its own hypothesis:
+* **H4 (model):** the round-leader blend (w = 0.623) and winner blend (w = 0.698) as registered.
+* **H4m (model-free fade):** the power-de-vigged market mid itself. Buying NO where the raw bid
+  is above the de-vigged probability is a pure overround / longshot fade.
+
+**Metric.** G = mean ln(1 + R) per event-round (round leaders) and per event (winners), bootstrap
+95 % CI over those units. Also reported (descriptive): the NO-side share of P&L in the two-sided
+H2b ledger.
+
+**Evaluation.** Round leaders after 60 event-rounds (same time as H2b); winners after 20 events.
+**Pass** (each market and signal separately): G > 0 with the bootstrap lower bound > 0; still
+positive after dropping the best unit; the ledger reconciles. H4 additionally needs G above H4m
+(the model must add something over the fade).

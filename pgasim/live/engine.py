@@ -58,14 +58,16 @@ class EngineState:
 
 class Engine:
     def __init__(self, feed, ratings: pd.DataFrame, n_sims: int = 1500, bankroll: float = 1000.0,
-                 seed: int = 0):
-        """ratings: player_id -> pre (strokes gained per round), pre_w (effective rounds)."""
+                 seed: int = 0, sides: str = "both"):
+        """ratings: player_id -> pre (strokes gained per round), pre_w (effective rounds).
+        sides: 'both' (H2 rules) or 'yes' / 'no' to buy one side only (H4 replay, PREREGISTRATION)."""
         self.feed = feed
         self.ev = feed.event
         self.rat = ratings
         self.sp = SkillParams()
         self.tables = pickle.load(open(P / "hole_tables.pkl", "rb"))
         self.n_sims = n_sims
+        self.sides = sides
         self.rng = np.random.default_rng(seed)
         self.s = EngineState(bankroll=bankroll, winner_bankroll=bankroll)
         self.prev_t = None
@@ -218,7 +220,7 @@ class Engine:
             return
         hy = np.array([book.yes.get(m, 0) for m in mk], float)
         hn = np.array([book.no.get(m, 0) for m in mk], float)
-        dy, dn = kelly_targets(pv, ask, bid, hy, hn, kcash)
+        dy, dn = kelly_targets(pv, ask, bid, hy, hn, kcash, self.sides)
         cost = (dy * (ask + 0.07 * ask * (1 - ask))).sum() + (dn * ((1 - bid) + 0.07 * bid * (1 - bid))).sum()
         sc = min(1.0, room / cost) if cost > 0 else 0.0
         for i, m in enumerate(mk):
