@@ -5,6 +5,7 @@
   python -m scripts.live run [--port N]   record + engine + paper trading + UI at http://localhost:8765
   python -m scripts.live replay <dir>     replay a recorded event through the engine into a
                                           playback file viewable in the UI
+  python -m scripts.live size             disk used by data/live, per event and per recorded day
 
 Paper trading only: nothing here places real orders.
 """
@@ -131,9 +132,24 @@ def replay(event_dir: Path) -> None:
     print("wrote", out, {k: v["R"] for k, v in eng.s.settled.items()})
 
 
+def size() -> None:
+    """Disk used by the recordings: per event, per kind, and per UTC day recorded."""
+    total = 0
+    for ev in sorted(p for p in LIVE.glob("*") if p.is_dir()):
+        files = [f for f in ev.rglob("*") if f.is_file()]
+        b = sum(f.stat().st_size for f in files)
+        total += b
+        days = {f.name[:8] for f in files if f.name[:8].isdigit()}
+        kinds = {k.name: sum(f.stat().st_size for f in k.glob("*")) for k in ev.iterdir() if k.is_dir()}
+        per_day = b / max(1, len(days))
+        print(f"{ev.name}: {b / 1e6:8.1f} MB, {len(files):6d} files, {len(days)} days "
+              f"({per_day / 1e6:.1f} MB/day)  " + "  ".join(f"{k} {v / 1e6:.1f}" for k, v in sorted(kinds.items())))
+    print(f"total {total / 1e9:.2f} GB in {LIVE}")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["prep", "record", "run", "replay"])
+    ap.add_argument("cmd", choices=["prep", "record", "run", "replay", "size"])
     ap.add_argument("dir", nargs="?")
     ap.add_argument("--port", type=int, default=8765)
     a = ap.parse_args()
@@ -144,5 +160,7 @@ if __name__ == "__main__":
         Recorder(60).run()
     elif a.cmd == "run":
         run(a.port)
+    elif a.cmd == "size":
+        size()
     else:
         replay(Path(a.dir))

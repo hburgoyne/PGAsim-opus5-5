@@ -1,5 +1,7 @@
 # Live recorder, paper trading and the desk UI
 
+Running it on a laptop (start command, sleep, restarts, storage): **[`docs/LAPTOP.md`](LAPTOP.md)**.
+
 Everything here is **paper trading**: the engine prints and records orders; nothing is sent to
 Kalshi. It runs on the always-on machine (the cloud session stops background work when idle).
 
@@ -55,7 +57,7 @@ Python 3.11+. No API keys are needed: ESPN, Kalshi market data and OWGR are publ
 | `state.json` | the engine's latest state (what the UI shows) | every minute |
 | `paper_state.json` | paper bankroll, settled books, all alerts | every minute |
 
-About 20 MB per tournament day, git-ignored. **Back the folder up**: these recordings are the
+About 0.5-0.8 GB per tournament week (estimate, docs/LAPTOP.md; measure with `python -m scripts.live size`), git-ignored. **Back the folder up**: these recordings are the
 forward test (H2b in `docs/PREREGISTRATION.md`) and the only data with real hole timing and order
 books.
 

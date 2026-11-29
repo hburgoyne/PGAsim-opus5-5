@@ -7,7 +7,7 @@ data/raw/datagolf/
 data/tmp/
 data/tmp_*.log
 data/processed/sim_grid_*
-# live recordings stay on the recording machine (about 20 MB per tournament day)
+# live recordings stay on the recording machine (~0.5-0.8 GB per tournament week, docs/LAPTOP.md)
 data/live/
 ui/live_state.json
 ui/index.html

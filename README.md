@@ -28,6 +28,8 @@ python -m pytest -q tests
 python -m scripts.live run          # live desk at http://localhost:8765/ (tournament weeks)
 ```
 
+Recording the forward tests on a laptop: [`docs/LAPTOP.md`](docs/LAPTOP.md).
+
 All raw API responses are committed under `data/raw/` (except DataGolf, whose terms forbid
 redistribution), so every table and result can be rebuilt offline; see docs/ARCHITECTURE.md.
 Nothing in this repository places real orders.
