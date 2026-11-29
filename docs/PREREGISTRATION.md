@@ -3,7 +3,7 @@
 Each entry is written down **before** the test data is looked at. Results are appended below the
 entry and the entry itself is never edited afterwards (git history is the record).
 
-## Summary (status 2026-11-28)
+## Summary (status 2026-11-29)
 
 | Id | Hypothesis | Data | Result |
 |---|---|---|---|
@@ -11,7 +11,7 @@ entry and the entry itself is never edited afterwards (git history is the record
 | H1b | H1 rule, forward | events after 2026-11-28 | pending (needs live recordings) |
 | H2 | Trade round-leader markets with the model blend | fit Jan-Jun 2026, test Jul-Nov 2026 (45 event-rounds) | **Failed narrowly** (+1.4 % per round at $1k, CI -1.2 .. +4.1 %) |
 | H2b | H2 rules, forward, on live recordings | from 2026-12-01, evaluated after 60 event-rounds | pending |
-| H3 / H3b | Trade winner markets with the blend; hold vs take profit | fit 2025, test 2026 (39 events) | **Failed** (+1.7 % / +1.4 % per event, CIs include 0) |
+| H3 / H3b | Trade winner markets with the blend; hold vs take profit | fit 2025, test 2026 (39 events) | **Failed** (+2.9 % / +1.5 % per event on the current panel, CIs include 0; first scored +1.7 % / +1.4 %, see H3 correction) |
 | H4 / H4m | Buy NO only (blend; de-vigged market as a model-free longshot fade) | live recordings from 2026-12-01, round leaders after 60 event-rounds, winners after 20 events | pending |
 
 Fixed values the live engine uses from these registrations: round-leader blend weight 0.623 and
@@ -275,3 +275,30 @@ spread plus fees. All of the H2 / H3 edge is on the YES side. The winner YES-onl
 (+5.53 %) rests on a few longshot YES fills settling at $1 (two events give +45 % and +47 %) and
 was found on a seen test half; it is a candidate for a forward registration, not a result.
 H4 / H4m (above) were registered before these numbers were computed and are unchanged.
+
+## H3 / H3b correction: re-scored on the current market panel (2026-11-29)
+
+The H3 table above was produced before commit `b299fb90` rebuilt `market_panel_1h` and
+`audit_market_vs_b0` (snapshot fixes, KNOWN_ISSUES #26), and `scripts.backtest_winner` was not
+re-run then. Re-run now, same rules and registered constants (w = 0.698, k = 1.133), nothing
+refitted: `python -m scripts.backtest_winner 1000`. The fit half gains one event (34 instead of
+33; one 2025 event now passes the 90 % quoted filter); the test half is the same 39 events, of
+which 32 change (blend, hold), 10 by more than 3 points and three by +17 to +47 points (longshot YES
+contracts that settled at $1 were bought in the new panel, at the Valero Texas Open, Travelers
+and one other 2026 event).
+
+| Exit | Signal | Fit (34) | Test (39) | Test 95 % CI | Test w/o best | Previously (test) |
+|---|---|---|---|---|---|---|
+| hold (H3) | **blend** | +1.75 % | **+2.93 %** | -0.21 .. +6.75 | +1.98 % | +1.74 % |
+| hold | market itself | -0.26 % | +0.64 % | -0.55 .. +2.38 | -0.07 % | +0.88 % |
+| hold | sharpened | +0.42 % | -0.17 % | | | +0.88 % |
+| hold | stale blend | -1.53 % | -4.89 % | | | -2.78 % |
+| hold | simulator | +2.36 % | +2.71 % | | | +1.20 % |
+| take profit (H3b) | **blend** | +2.00 % | **+1.51 %** | -1.13 .. +4.36 | +0.67 % | +1.42 % |
+| take profit | market itself | -0.28 % | +0.65 % | | | +0.91 % |
+
+Verdict unchanged: **both fail** (bootstrap lower bound below 0). H3 now beats every placebo
+including the simulator alone, and stays positive without the best event, so the lower bound is
+the only criterion it misses. H3b is still no better than holding. The earlier remark that the
+market-itself placebo is clearly positive no longer holds on the test half's lower bound
+(+0.64 %, CI spanning 0).

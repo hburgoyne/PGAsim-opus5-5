@@ -110,6 +110,12 @@ were found deliberately.
     the leftover winner candles were fetched and the snapshot fixes, the 2026 market moved from
     2.649 to 2.659 and the fitted blend weight from 0.698 to 0.705. Pre-registered tests keep the
     values they were registered and scored with.
+    **Extended 2026-11-29:** the effect on the H3 winner backtest is not slight. Re-running
+    `scripts.backtest_winner 1000` on the current panel (one more 2025 event passes the quote
+    filter, and several 2026 events change by tens of percent, mostly longshot YES fills) moves the
+    test-half blend from +1.74 % to +2.93 % per event and H3b from +1.42 % to +1.51 %; neither
+    verdict changes (PREREGISTRATION, H3 correction). The fitted constants (w = 0.698, k = 1.133)
+    stay as registered. Any later panel rebuild should be followed by `scripts.backtest_winner`.
 27. **`scripts/` imports from each other** (`compare_round_leader` and `backtest_winner` import
     from `audit_markets`; `eval_round_leader` from `eval_sim`; `live` and `backtest_winner` from
     `build_playback` / `backtest_round_leader`). Shared helpers belong in `pgasim/` (open, refactor).
