@@ -26,8 +26,8 @@ SHRINK = 300.0        # holes: shrinkage of observed per-par conditions
 PARS = (3, 4, 5)
 
 
-def main(first: int, last: int, hourly: bool, snaps_path=None, out=None, shift_min: float = 0.0) -> None:
-    """snaps_path / out / shift_min: alternative snapshots, output and hole-time delay for the
+def main(first: int, last: int, hourly: bool, snaps_path=None, out_path=None, shift_min: float = 0.0) -> None:
+    """snaps_path / out_path / shift_min: alternative snapshots, output and hole-time delay for the
     hole-timing robustness check (scripts/check_hole_timing.py); defaults are the normal run."""
     T = pickle.load(open(P / "hole_tables.pkl", "rb"))
     ev = pd.read_parquet(P / "events.parquet")
@@ -141,7 +141,7 @@ def main(first: int, last: int, hourly: bool, snaps_path=None, out=None, shift_m
         print(eid, flush=True)
     d = pd.concat(out, ignore_index=True)
     tag = f"{first}_{last}" + ("_hourly" if hourly else "")
-    d.to_parquet(out or P / f"round_leader_{tag}.parquet", index=False)
+    d.to_parquet(out_path or P / f"round_leader_{tag}.parquet", index=False)
     q = d[d.pre_round]
     ll = q.assign(l=-q.y * np.log(np.maximum(q.p, 1e-4))).groupby(["event_id", "target"]).l.sum()
     uni = q[q.alive].groupby(["event_id", "target"]).size().map(np.log)

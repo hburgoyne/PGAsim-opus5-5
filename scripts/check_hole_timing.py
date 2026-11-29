@@ -43,8 +43,9 @@ def _run_shift(m: float) -> str:
     tag = f"shift{int(m)}"
     snaps, rl, panel, bt = (OUT / f"{x}_{tag}.parquet" for x in ("snapshots", "rl", "panel", "h2"))
     with contextlib.redirect_stdout(io.StringIO()):
-        build_snapshots.main(shift_min=m, seasons=(2026, 2026), out=snaps)
-        eval_round_leader.main(2026, 2026, True, snaps_path=snaps, out=rl, shift_min=m)
+        if not snaps.exists():
+            build_snapshots.main(shift_min=m, seasons=(2026, 2026), out=snaps)
+        eval_round_leader.main(2026, 2026, True, snaps_path=snaps, out_path=rl, shift_min=m)
         compare_round_leader.main(rl_path=rl, out=panel)
         backtest_round_leader.main(1000.0, panel=panel, out=bt)
     return tag
