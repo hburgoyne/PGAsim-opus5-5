@@ -13,6 +13,7 @@ entry and the entry itself is never edited afterwards (git history is the record
 | H2b | H2 rules, forward, on live recordings | from 2026-12-01, evaluated after 60 event-rounds | pending |
 | H3 / H3b | Trade winner markets with the blend; hold vs take profit | fit 2025, test 2026 (39 events) | **Failed** (+2.9 % / +1.5 % per event on the current panel, CIs include 0; first scored +1.7 % / +1.4 %, see H3 correction) |
 | H4 / H4m | Buy NO only (blend; de-vigged market as a model-free longshot fade) | live recordings from 2026-12-01, round leaders after 60 event-rounds, winners after 20 events | pending |
+| H5 | Winner markets, buy YES only with the blend | live recordings from 2026-12-01, evaluated after 40 events | pending |
 
 Fixed values the live engine uses from these registrations: round-leader blend weight 0.623 and
 sharpening 1.21 (H2); winner blend weight 0.698 and sharpening 1.133 (H3); edge 1c after fees,
@@ -302,3 +303,42 @@ including the simulator alone, and stays positive without the best event, so the
 the only criterion it misses. H3b is still no better than holding. The earlier remark that the
 market-itself placebo is clearly positive no longer holds on the test half's lower bound
 (+0.64 %, CI spanning 0).
+
+## H5: winner markets, buying YES only (registered 2026-11-29)
+
+**Origin (why the prior is moderate, not high).** In the exploratory side split above, YES-only
+on winner markets gave test G +5.53 % per event (CI +1.48 .. +10.20) and fit G +2.08 % (CI
+-0.40 .. +5.05). It was chosen after seeing both halves, as the best of 18 variants, and rests on a
+few longshot YES fills settling at $1 that hourly candles cannot confirm were fillable. Nothing in
+this entry is scored on data seen before this date.
+
+**Data.** Kalshi tournament-winner markets of every PGA Tour event starting on or after
+2026-12-01, from the live recordings (`data/live/`: ESPN hole-by-hole and Kalshi top of book every
+60 s, order books every 5th poll). An event counts if its recording runs from at least 1 h before
+the first round-1 tee time to settlement with no gap over 2 h; events failing this are listed
+with the result and excluded, decided before their P&L is computed.
+
+**Signal.** The H3 blend: power-de-vigged mid^(1 - w) x winner simulator v2^w, w = 0.698,
+renormalised over alive players. No refitting.
+
+**Rules.** H3 (hold) exactly, except that **only YES contracts may be bought** (Kelly re-solved
+with YES legs only: `Engine(sides="yes")` replayed on the recordings, `kelly_targets(...,
+sides="yes")`): edge >= 1c after fees, 0.25 multi-outcome Kelly, at most 50 % deployed, sell a
+held YES only when the edge has flipped (p < bid - fee - 1c), otherwise hold to settlement; taker
+fee on every order; fresh $1,000 per event (also reported at $10,000). Fills are checked against
+the recorded book: a buy fills only against displayed ask depth at or below the limit in the
+first recorded book after the decision, at most the displayed size.
+
+**Metric.** G = mean ln(1 + R) per event, bootstrap 95 % CI over events.
+
+**Placebos** (same YES-only rules, different signal): (a) the market itself (de-vigged mid),
+(b) the sharpened market p^k, k = 1.133, (c) the blend with the simulator one hour stale.
+
+**Evaluation** once 40 qualifying events have been recorded. **Pass:** G > 0 with the bootstrap
+lower bound > 0; G above every placebo; still positive after dropping the best event; the ledger
+reconciles (cash + settled payouts = final bankroll, to the cent).
+
+**Also reported, not pass criteria:** the two-sided H3 rules on the same events and the paired
+difference YES-only minus two-sided (bootstrap CI over events), to show whether dropping NO is what
+helps; the share of P&L from contracts bought at 3c or less; how many intended orders the recorded
+depth would not have filled.
