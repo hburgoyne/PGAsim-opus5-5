@@ -231,3 +231,47 @@ H2b ledger.
 **Pass** (each market and signal separately): G > 0 with the bootstrap lower bound > 0; still
 positive after dropping the best unit; the ledger reconciles. H4 additionally needs G above H4m
 (the model must add something over the fade).
+
+## Exploratory: YES vs NO side of H2 / H3 (2026-11-29)
+
+Not a test: both test halves were already seen. `python -m scripts.explore_side_split 1000`
+(registered rules, hold / edge-flip exit, $1,000 per unit). (1) splits each two-sided run's P&L
+by the side of the contract; (2) re-runs with purchases restricted to one side (Kelly re-solved
+with only that side). The round-leader two-sided rows reproduce H2 exactly; the winner rows
+differ from the H3 table above because H3 was scored before the market panel was rebuilt (see
+the H3 correction note below).
+
+**(1) Where the two-sided P&L comes from** (mean per unit, % of bankroll, 95 % CI over units):
+
+| Market | Half | Signal | Total | YES part | NO part | YES / NO staked |
+|---|---|---|---|---|---|---|
+| leader | fit | blend | +4.63 % | +3.97 % [+1.02, +7.68] | +0.65 % [-1.02, +2.17] | $77 / $149 |
+| leader | **test** | **blend** | +1.82 % | **+1.82 %** [-0.70, +5.09] | **+0.00 %** [-1.12, +1.17] | $96 / $120 |
+| leader | test | market | -1.20 % | -0.03 % | -1.17 % [-2.38, -0.29] | $4 / $65 |
+| winner | fit | blend | +1.98 % | +1.14 % [-0.18, +2.99] | +0.84 % [-0.48, +2.22] | $19 / $275 |
+| winner | **test** | **blend** | +3.65 % | **+3.54 %** [+0.37, +7.57] | **+0.11 %** [-0.89, +1.12] | $61 / $301 |
+| winner | test | market | +0.77 % | +0.87 % | -0.10 % [-0.68, +0.61] | $8 / $94 |
+
+**(2) One side only**, G = mean ln(1 + R), bootstrap 95 % CI:
+
+| Market | Half | Signal | Both | YES only | NO only |
+|---|---|---|---|---|---|
+| leader | fit | blend | +3.70 % | +5.19 % [+2.19, +8.70] | +0.70 % [-1.29, +2.31] |
+| leader | test | blend | +1.39 % | +1.24 % [-1.29, +4.01] | -0.33 % [-2.10, +1.39] |
+| leader | fit | market (fade) | -1.78 % | -0.03 % | **-1.94 %** [-3.82, -0.46] |
+| leader | test | market (fade) | -1.30 % | -0.12 % | **-1.23 %** [-2.60, -0.29] |
+| leader | test | simulator | +2.08 % | +2.47 % | -0.76 % |
+| winner | fit | blend | +1.75 % | +2.08 % [-0.40, +5.05] | +0.70 % [-0.76, +2.21] |
+| winner | test | blend | +2.93 % | +5.53 % [+1.48, +10.20] | -0.55 % [-1.92, +0.82] |
+| winner | fit | market (fade) | -0.26 % | +0.09 % | -0.28 % [-1.02, +0.49] |
+| winner | test | market (fade) | +0.64 % | +0.76 % | -0.12 % [-0.69, +0.54] |
+| winner | test | simulator | +2.71 % | +4.52 % | -0.07 % |
+
+Reading: the NO side earns about nothing with any signal (between -0.8 % and +0.7 % per unit,
+every CI spanning 0), while taking most of the capital (winners: $301 of $362 staked per event
+on the test half). The model-free longshot fade (NO where the raw bid exceeds the de-vigged
+probability) loses on round leaders in both halves, CI excluding 0: the overround is smaller than
+spread plus fees. All of the H2 / H3 edge is on the YES side. The winner YES-only test figure
+(+5.53 %) rests on a few longshot YES fills settling at $1 (two events give +45 % and +47 %) and
+was found on a seen test half; it is a candidate for a forward registration, not a result.
+H4 / H4m (above) were registered before these numbers were computed and are unchanged.
