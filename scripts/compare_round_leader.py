@@ -30,8 +30,8 @@ def ce(df: pd.DataFrame, col: str) -> pd.Series:
     return per.groupby(level=[0, 1]).mean()
 
 
-def main() -> None:
-    rl = pd.read_parquet(P / "round_leader_2026_2026_hourly.parquet")
+def main(rl_path=None, out=None) -> None:
+    rl = pd.read_parquet(rl_path or P / "round_leader_2026_2026_hourly.parquet")
     kmk = pd.read_parquet(P / "kalshi_markets.parquet")
     kev = pd.read_parquet(P / "kalshi_events.parquet")
     ev = pd.read_parquet(P / "events.parquet")
@@ -83,7 +83,7 @@ def main() -> None:
             y["start"] = ev.set_index("event_id").start.get(r.espn_id)
             rows.append(y)
     d = pd.concat(rows, ignore_index=True)
-    d.to_parquet(P / "round_leader_vs_market_2026.parquet", index=False)
+    d.to_parquet(out or P / "round_leader_vs_market_2026.parquet", index=False)
     tr, te = d[d.start < SPLIT], d[d.start >= SPLIT]
 
     def blend(z, w):

@@ -137,8 +137,8 @@ def run_round(x: pd.DataFrame, c: pd.DataFrame, sig: str, bankroll: float,
     return book.cash / bankroll - 1, book
 
 
-def main(bankroll: float) -> None:
-    d = pd.read_parquet(P / "round_leader_vs_market_2026.parquet")
+def main(bankroll: float, panel=None, out=None) -> None:
+    d = pd.read_parquet(panel or P / "round_leader_vs_market_2026.parquet")
     d = signals(d)
     c = pd.read_parquet(P / "kalshi_candles_60m.parquet",
                         filters=[("series", "in", ["KXPGAR1LEAD", "KXPGAR2LEAD", "KXPGAR3LEAD"])])
@@ -153,7 +153,7 @@ def main(bankroll: float) -> None:
         print(sig, "done", flush=True)
     t = pd.DataFrame(rows)
     t["G"] = np.log1p(t.R)
-    t.to_parquet(P / f"h2_backtest_{int(bankroll)}.parquet", index=False)
+    t.to_parquet(out or P / f"h2_backtest_{int(bankroll)}.parquet", index=False)
     rng = np.random.default_rng(0)
     print(f"\nbankroll ${bankroll:,.0f} per event-round")
     for (half, sig), g in t.groupby(["half", "signal"]):

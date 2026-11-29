@@ -26,11 +26,13 @@ SHRINK = 300.0        # holes: shrinkage of observed per-par conditions
 PARS = (3, 4, 5)
 
 
-def main(first: int, last: int, hourly: bool) -> None:
+def main(first: int, last: int, hourly: bool, snaps_path=None, out=None, shift_min: float = 0.0) -> None:
+    """snaps_path / out / shift_min: alternative snapshots, output and hole-time delay for the
+    hole-timing robustness check (scripts/check_hole_timing.py); defaults are the normal run."""
     T = pickle.load(open(P / "hole_tables.pkl", "rb"))
     ev = pd.read_parquet(P / "events.parquet")
     ev = ev[ev.season.between(first, last)]
-    snaps = pd.read_parquet(P / "snapshots_1h.parquet")
+    snaps = pd.read_parquet(snaps_path or P / "snapshots_1h.parquet")
     snaps = snaps[snaps.event_id.isin(ev.event_id)]
     rounds = pd.read_parquet(P / "rounds.parquet")
     holes = pd.read_parquet(P / "holes.parquet")
@@ -106,7 +108,7 @@ def main(first: int, last: int, hourly: bool) -> None:
                 # conditions per (round, wave, par): field's completed holes before t, shrunk to
                 # the event so far (itself shrunk to the tour average by par)
                 hd = h.merge(rd[["player_id", "round", "tee_time"]], on=["player_id", "round"])
-                hd = hd[hd.tee_time + pd.to_timedelta(hd["order"] * 16.7, unit="min") <= t]
+                hd = hd[hd.tee_time + pd.to_timedelta(hd["order"] * 16.7 + shift_min, unit="min") <= t]
                 sk = pd.Series(skill, index=pid)
                 hd = hd.assign(adj=hd.rel + hd.player_id.map(sk).fillna(0) *
                                hd.par.map({3: 0.0419, 4: 0.0564, 5: 0.0713}))
@@ -139,7 +141,7 @@ def main(first: int, last: int, hourly: bool) -> None:
         print(eid, flush=True)
     d = pd.concat(out, ignore_index=True)
     tag = f"{first}_{last}" + ("_hourly" if hourly else "")
-    d.to_parquet(P / f"round_leader_{tag}.parquet", index=False)
+    d.to_parquet(out or P / f"round_leader_{tag}.parquet", index=False)
     q = d[d.pre_round]
     ll = q.assign(l=-q.y * np.log(np.maximum(q.p, 1e-4))).groupby(["event_id", "target"]).l.sum()
     uni = q[q.alive].groupby(["event_id", "target"]).size().map(np.log)

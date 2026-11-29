@@ -12,12 +12,16 @@ from pgasim.http import REPO
 P = REPO / "data" / "processed"
 
 
-def main() -> None:
+def main(shift_min: float = 0.0, seasons: tuple | None = None, out=None) -> None:
+    """shift_min: delay every estimated hole completion time by this many minutes (a robustness
+    check on the hole-time estimates, scripts/check_hole_timing.py); seasons: (first, last)."""
     ev = pd.read_parquet(P / "events.parquet")
     rounds = pd.read_parquet(P / "rounds.parquet")
     holes = pd.read_parquet(P / "holes.parquet")
     res = pd.read_parquet(P / "results.parquet")
     ev = ev[(ev.season >= 2016) & (ev.scoring == "Medal") & ev.has_holes]
+    if seasons:
+        ev = ev[ev.season.between(*seasons)]
     parts = []
     for _, e in ev.iterrows():
         r = rounds[rounds.event_id == e.event_id]
@@ -43,12 +47,15 @@ def main() -> None:
         scored = reg[reg["round"] <= n_rounds].groupby("round").player_id.nunique()
         if (scored.sub(full.reindex(scored.index).fillna(0)) > 15).any():
             continue
-        ed = EventData(e.event_id, hole_times(r, h), rs, n_rounds)
+        ht = hole_times(r, h)
+        if shift_min:
+            ht["done_time"] = ht.done_time + pd.Timedelta(minutes=shift_min)
+        ed = EventData(e.event_id, ht, rs, n_rounds)
         if ed.holes.empty:
             continue
         parts.append(snapshot_table(ed))
     df = pd.concat(parts, ignore_index=True)
-    df.to_parquet(P / "snapshots_1h.parquet", index=False)
+    df.to_parquet(out or P / "snapshots_1h.parquet", index=False)
     print(f"snapshots: {len(df):,} rows, {df.event_id.nunique()} events, "
           f"{df.groupby('event_id').time.nunique().median():.0f} snapshots per event")
 
