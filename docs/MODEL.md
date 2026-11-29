@@ -221,12 +221,37 @@ result, before the review: **+0.078, CI +0.027 .. +0.138**, 45 event-rounds; its
 **Robustness (exploratory, same script):**
 * Without snapshots where the estimated state has the round already finished (2.2 % of rows):
   +0.080 (CI +0.033 .. +0.134). The end-of-round look-ahead does not drive the log-loss result.
-* **With the simulator one hour stale: -0.008 (CI -0.060 .. +0.049).** The whole gain comes from
-  the most recent hour of hole data. A faster-information edge and a look-ahead from estimated hole
-  times (KNOWN_ISSUES #5) look the same here. One example: Mexico Open 2026 R1, the simulator put
-  Karl Vilips at 15 % at 20:00 UTC while the Kalshi quote stayed at 1-2c with no trades until
-  22:00, then 95c at 23:00; whether ESPN's estimated hole times were early cannot be told from
-  hourly data. Only the forward test with live timestamps (H2b) separates the two.
+* With the simulator one hour stale **and the blend weight kept at the fresh fit (0.57)**: -0.008
+  (CI -0.060 .. +0.049). This overstates the decay: an hour-old simulator deserves a lower weight.
+* **Hole times delayed, weight refitted** (`python -m scripts.check_hole_timing shift`: every
+  estimated hole time delayed, the 2026 pipeline re-run, w and k refitted on the fit half):
+
+  | Delay | Test gain vs sharpened | Fitted w | H2 backtest G, test (registered w = 0.623) |
+  |---|---|---|---|
+  | 0 min | +0.082 (+0.036 .. +0.132) | 0.57 | +1.51 % (-0.66 .. +4.09) |
+  | 15 min | +0.068 (+0.024 .. +0.114) | 0.45 | -0.65 % (-2.88 .. +1.63) |
+  | 30 min | +0.057 (+0.016 .. +0.099) | 0.35 | -1.28 % (-4.18 .. +1.73) |
+  | 45 min | +0.053 (+0.015 .. +0.092) | 0.27 | -0.98 % (-3.62 .. +1.84) |
+  | 60 min | +0.042 (+0.003 .. +0.083) | 0.24 | -0.67 % (-3.55 .. +2.28) |
+
+  The log-loss gain decays gradually and is still positive with the information an hour late, so
+  it is not mainly look-ahead. The trading result is fragile: with the registered weight it is
+  gone after a 15-minute delay.
+* **Market reaction to big holes** (`python -m scripts.check_hole_timing reaction`; 282 eagles or
+  doubles of players priced 3-97c in winner markets, 77 events): the signed logit change is +0.72
+  in the hourly candle containing the estimated hole time, +0.11 in the next, +0.07 in the one
+  after, about 0 in the hours before. Estimates in the first third of an hour show no spill into
+  the next candle, those in the last third about 40 %: estimate error plus market reaction time
+  is of the order of 10-20 minutes, not an hour, and does not grow through the round (holes 13-18
+  spill 18 %). Round-leader markets (55 holes) look the same with wide intervals.
+* One example of a possible early estimate: Mexico Open 2026 R1, the simulator put Karl Vilips at
+  15 % at 20:00 UTC while the Kalshi quote stayed at 1-2c with no trades until 22:00, then 95c at
+  23:00. Individual estimates can be far off (delays, end of round: KNOWN_ISSUES #5).
+
+**Reading.** The model carries real information beyond the market (it survives an hour's delay in
+log loss), but most of the *tradable* edge after fees sits in the first ~15 minutes, the same
+order as the timing uncertainty of the historical data. Whether the engine is fast enough live
+(ESPN polled every minute, itself behind the course) is what H2b measures.
 
 Timing check before the review (lead-lag of hourly logit changes, players with p > 2 %): market
 change vs simulator change in the same hour 0.585, previous hour -0.002, next hour 0.246. That

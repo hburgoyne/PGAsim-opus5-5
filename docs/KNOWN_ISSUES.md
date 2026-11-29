@@ -52,7 +52,11 @@ were found deliberately.
    engine no longer decide once the estimated state has the round finished (#33). And the
    round-leader edge needs the latest hour of hole data: with the simulator one hour stale the
    log-loss gain is -0.012 (CI -0.069 .. +0.051) and the trading edge negative (MODEL.md 3c,
-   PREREGISTRATION H2 re-run). A speed edge and look-ahead look the same in hourly data. `scripts/eval_round_leader.py` uses a cruder 16.7 min/hole for its
+   PREREGISTRATION H2 re-run). A speed edge and look-ahead look the same in hourly data. **Follow-up (2026-11-29,
+   `scripts/check_hole_timing.py`):** with hole times delayed and the blend refitted the gain
+   stays positive (+0.042 at 60 min), and big holes move the market within ~10-20 min of the
+   estimates, so the estimates are not systematically early by much; but the H2 trading result
+   turns negative at a 15-minute delay (MODEL.md 3c). `scripts/eval_round_leader.py` uses a cruder 16.7 min/hole for its
    conditions estimate. Live recordings have observed times and are the real test (H2b).
 6. **ESPN does not label withdrawals / DQs** (accepted). `alive_at` infers a WD 30 min after a
    player's last hole when he has fewer holes than expected. Live uses ESPN status strings.

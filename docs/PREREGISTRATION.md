@@ -284,3 +284,15 @@ Kalshi listings or a tee-time filter had excluded), registered constants w = 0.6
 | take profit (H3b) | **blend** | +2.06 % | **+1.22 %** | -1.04 .. +3.90 | +0.52 % |
 
 Same verdict: failed (CIs include 0).
+
+### Follow-up to the H2 re-run interpretation (2026-11-29, exploratory)
+
+The statement above that "the log-loss gain over the sharpened market disappears" with a
+one-hour-stale simulator kept the fresh blend weight. With hole times delayed and the weight
+refitted on the fit half (`python -m scripts.check_hole_timing shift`), the test-half gain is
++0.068 / +0.057 / +0.053 / +0.042 nats at 15 / 30 / 45 / 60 minutes (all CIs above 0), and the
+market's reaction to eagles and doubles lands within ~10-20 minutes of the estimated hole times
+(`... reaction`; docs/MODEL.md 3c). So the information is mostly real, not look-ahead. The H2
+backtest with the registered constants is negative from a 15-minute delay on (test -0.65 %), so
+the tradable part is minutes-fast and within the historical timing uncertainty. H2b remains the
+test.
