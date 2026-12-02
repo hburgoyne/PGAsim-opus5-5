@@ -47,7 +47,6 @@ def engine_loop(event_dir: Path, every: int, stop: threading.Event) -> None:
     from pgasim.models.skill import current_ratings
     feed = LiveFeed(event_dir)
     eng = None
-    history = []
     while not stop.is_set():
         try:
             f = feed.frame()
@@ -63,9 +62,13 @@ def engine_loop(event_dir: Path, every: int, stop: threading.Event) -> None:
                     eng.s.bankroll = saved.get("bankroll", eng.s.bankroll)
                     eng.s.winner_bankroll = saved.get("winner_bankroll", eng.s.winner_bankroll)
             st = eng.step(f)
-            history.append(dict(t=st["time"], win={p["id"]: p["win_blend"] or p["win"]
-                                                   for p in st["players"][:15]}))
-            st["history"] = history[-600:]
+            # The engine's history holds the top 12 by win probability each frame (players are in
+            # leaderboard order, so taking the first N missed favourites before the event). Thin it
+            # to ~600 points over the whole run so state.json stays small; always keep the latest.
+            hist = eng.s.history
+            step = -(-len(hist) // 600)
+            keep = hist[::step] + ([hist[-1]] if (len(hist) - 1) % step else [])
+            st["history"] = [dict(t=h["time"], win=h["win"], pos=h.get("pos", {})) for h in keep]
             st["mode"] = "live"
             tmp = event_dir / "state.json.tmp"
             tmp.write_text(json.dumps(st, separators=(",", ":")))
@@ -91,8 +94,10 @@ def prepare_ui() -> None:
         'content="width=device-width,initial-scale=1,viewport-fit=cover"><style>[hidden]{display:none!important}'
         'body{margin:0}</style></head><body>' + body + "</body></html>")
     link = UI / "playback"
+    if link.is_symlink() and not link.exists():   # dangling, e.g. after the clone was moved
+        link.unlink()
     if not link.exists():
-        link.symlink_to(REPO / "data" / "playback", target_is_directory=True)
+        link.symlink_to(Path("..") / "data" / "playback", target_is_directory=True)
 
 
 def run(port: int) -> None:

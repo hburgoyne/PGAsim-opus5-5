@@ -10,6 +10,8 @@
   --under: #c8102e; --even: #18211b;
   --edge-up: #0f766e; --edge-up-bg: #d7f0ec; --edge-dn: #9a5b00; --edge-dn-bg: #f6e8cf;
   --good: #1b7f3b; --bad: #b42318; --accent: #1d4a35;
+  /* chart series: categorical, fixed order, validated on #ffffff / #141e19 (CVD and normal-vision) */
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17;
   --display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
   --body: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
@@ -18,13 +20,15 @@
   --board: #11301f; --board-ink: #f1ecd8; --board-muted: #9fb3a5;
   --under: #ff5a6e; --even: #e8ece6;
   --edge-up: #5fd4c4; --edge-up-bg: #113a35; --edge-dn: #f0b35a; --edge-dn-bg: #3d2c10;
-  --good: #5ccf7f; --bad: #ff7b6b; --accent: #7fc8a0; color-scheme: dark } }
+  --good: #5ccf7f; --bad: #ff7b6b; --accent: #7fc8a0; color-scheme: dark;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23 } }
 :root[data-theme="dark"] {
   --bg: #0e1512; --panel: #141e19; --ink: #e8ece6; --muted: #9aaa9f; --line: #26332c;
   --board: #11301f; --board-ink: #f1ecd8; --board-muted: #9fb3a5;
   --under: #ff5a6e; --even: #e8ece6;
   --edge-up: #5fd4c4; --edge-up-bg: #113a35; --edge-dn: #f0b35a; --edge-dn-bg: #3d2c10;
-  --good: #5ccf7f; --bad: #ff7b6b; --accent: #7fc8a0; color-scheme: dark }
+  --good: #5ccf7f; --bad: #ff7b6b; --accent: #7fc8a0; color-scheme: dark;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23 }
 body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 14px; }
 .wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); max-width: 1400px; margin: 0 auto; }
 .num { font-variant-numeric: tabular-nums; }
@@ -70,10 +74,17 @@ td.score { font-family: var(--display); font-size: 18px; font-weight: 600; }
 .dim { color: var(--muted); }
 tr.held td.name::after { content: " ●"; color: var(--accent); font-size: 10px; }
 .legend { padding: 8px 14px 12px; color: var(--muted); font-size: 12px; line-height: 1.5; }
-.chart { padding: 8px 10px 4px; }
-.chart svg { width: 100%; height: auto; display: block; }
+.chart { padding: 8px 10px 4px; position: relative; }
+.chart svg { width: 100%; height: auto; display: block; touch-action: pan-y; }
 .keys { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 0 14px 10px; font-size: 12px; }
-.keys i { display: inline-block; width: 10px; height: 3px; vertical-align: middle; margin-right: 4px; }
+.keys i, .tip i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
+.tip { position: absolute; top: 8px; pointer-events: none; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; font-size: 12px; line-height: 1.5; white-space: nowrap; box-shadow: 0 2px 8px rgb(0 0 0 / .18); }
+.tip b { font-weight: 600; color: var(--muted); }
+section.card h2 .seg { display: inline-flex; flex: none; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.seg button { font: inherit; font-family: var(--body); font-size: 12px; letter-spacing: 0; text-transform: none; padding: 3px 10px; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
+.seg button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 ul.alerts { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow-y: auto; }
 ul.alerts li { padding: 7px 14px; border-bottom: 1px solid var(--line); display: grid; gap: 2px; }
 ul.alerts .meta { font-size: 11px; color: var(--muted); display: flex; gap: 8px; }
@@ -137,7 +148,8 @@ ul.alerts .txt { font-size: 13px; }
       <div class="legend">Kalshi = de-vigged mid price. Blend = market and simulator combined (the trading signal). Edge = blend minus Kalshi in percentage points; green means the model rates the player above the market. Top 10 and cut are simulator probabilities. ● = position held.</div>
     </section>
     <section class="card">
-      <h2>Win probability <small>blend, top players at this moment</small></h2>
+      <h2><span><span id="chart-title">Win probability</span> <small id="chart-sub">blend, top players at this moment</small></span>
+        <span class="seg" id="chart-view" role="group" aria-label="Chart shows"><button type="button" data-view="leaders" aria-pressed="true">Leaders</button><button type="button" data-view="positions" aria-pressed="false">My positions</button></span></h2>
       <div class="chart" id="chart"></div>
       <div class="keys" id="keys"></div>
     </section>
@@ -163,7 +175,8 @@ ul.alerts .txt { font-size: 13px; }
 (() => {
 const COLS = ["id","name","alive","to_par","holes","thru","today","win","win_mkt","win_blend","top10","make_cut","rl_model","rl_market","rl_blend"];
 const C = Object.fromEntries(COLS.map((c, i) => [c, i]));
-const S = { index: [], ev: null, i: 0, timer: null, mode: "playback" };
+const S = { index: [], ev: null, i: 0, timer: null, mode: "playback", view: "leaders" };
+try { if (localStorage.getItem("desk-chart-view") === "positions") S.view = "positions"; } catch (e) {}
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pct = v => v == null ? "–" : (v * 100 >= 10 ? (v * 100).toFixed(0) : (v * 100).toFixed(1)) + "%";
@@ -179,7 +192,7 @@ function fromLiveState(st) {
   const rows = st.players.filter(p => p.alive).slice(0, 30).map(p => COLS.map(c => p[c] ?? null));
   return { id: st.event.id, name: st.event.name, live: true, tickers: st.tickers || {}, names: st.names || {},
     frames: [{ t: st.time, r: st.target_round, f: st.final, p: rows, bank: st.bankroll, wbank: st.winner_bankroll, books: st.books, settled: st.settled }],
-    alerts: st.alerts || [], history: (st.history || []).map(h => ({ time: h.t || h.time, win: h.win })) };
+    alerts: st.alerts || [], history: (st.history || []).map(h => ({ time: h.t || h.time, win: h.win, pos: h.pos || {} })) };
 }
 
 async function loadEvent(id) {
@@ -191,14 +204,17 @@ async function loadEvent(id) {
   render();
 }
 
-async function tryLive() {
+// Shows the live state when the live entry is selected (show = true on selecting it); the
+// 30 s refresh only redraws while it stays selected, so a chosen playback is not replaced.
+async function tryLive(show) {
   try {
     const st = await getJSON("live_state.json");
-    S.ev = fromLiveState(st); S.mode = "live"; S.i = 0; $("scrub").max = 0; render();
-    setTimeout(tryLive, 30000);
+    S.liveName = st.event.name;
+    if (show || S.mode === "live") { stop(); S.ev = fromLiveState(st); S.mode = "live"; S.i = 0; $("scrub").max = 0; render(); }
     return true;
   } catch (e) { return false; }
 }
+function pollLive() { setTimeout(async () => { if (S.mode === "live") await tryLive(); pollLive(); }, 30000); }
 
 // ---------- render ----------
 function frame() { return S.ev.frames[Math.min(S.i, S.ev.frames.length - 1)]; }
@@ -258,39 +274,151 @@ function renderBoard(f, held) {
   $("lb-note").textContent = `${rows.length} shown · ${S.mode === "live" ? "live" : "frame " + (S.i + 1) + " of " + S.ev.frames.length}`;
 }
 
+// The chart shows either the leaders (win probability, top 6 now) or the open paper positions
+// (Kalshi YES mid of each held market, with a dashed line at the average price paid).
 function renderChart(f) {
   const hist = (S.ev.history || []).filter(h => new Date(h.time) <= new Date(f.t));
+  for (const b of document.querySelectorAll("#chart-view button")) b.setAttribute("aria-pressed", b.dataset.view === S.view);
   const box = $("chart"), keys = $("keys");
-  if (hist.length < 2) { box.innerHTML = `<div class="empty">The chart fills in as the event is played.</div>`; keys.innerHTML = ""; return; }
-  const top = f.p.slice().sort((a, b) => (b[C.win_blend] ?? b[C.win] ?? 0) - (a[C.win_blend] ?? a[C.win] ?? 0)).slice(0, 6);
+  const empty = msg => { box.innerHTML = `<div class="empty">${msg}</div>`; keys.innerHTML = ""; };
+  if (S.view === "positions") {
+    $("chart-title").textContent = "My positions";
+    $("chart-sub").textContent = "Kalshi mid of each open position · dashed = price paid (YES terms)";
+    const all = positionsAt(f);
+    if (!all.length) return empty("No open paper positions at this moment.");
+    if (hist.length < 2) return empty("The chart fills in as the event is played.");
+    const shown = all.slice(0, 6);                  // six hues at most; the rest are listed
+    const cols = seriesColors("positions", shown.map(p => p.ticker));
+    const series = shown.map((p, k) => ({
+      color: cols[k], now: p.now, ref: p.ref,
+      value: h => h.pos?.[p.ticker]?.[0] ?? null,
+      key: `${esc(p.name)} · ${esc(p.market)} ${p.side.toUpperCase()} ×${p.n} · paid ${cents(p.paid)} · now ${cents(p.nowSide)}`
+        + (p.side === "no" ? ` <span class="dim">(on chart as YES: ${cents(p.ref)} → ${cents(p.now)})</span>` : ""),
+      tip: h => { const v = h.pos?.[p.ticker]; return v ? `${esc(p.name)} <span class="num">${cents(v[0])}</span> <span class="dim">blend ${pct(v[1])}</span>` : null; },
+    }));
+    const more = all.length - shown.length;
+    drawChart(hist, series, cents, "Prices of open positions over time", more > 0 ? `+${more} more in Paper books` : "");
+    return;
+  }
+  $("chart-title").textContent = "Win probability";
+  $("chart-sub").textContent = "blend, top players at this moment";
+  if (hist.length < 2) return empty("The chart fills in as the event is played.");
+  const winOf = r => r[C.win_blend] ?? r[C.win] ?? 0;
+  const top = f.p.slice().sort((a, b) => winOf(b) - winOf(a)).slice(0, 6);
+  const cols = seriesColors("leaders", top.map(r => String(r[C.id])));
+  const series = top.map((r, k) => ({
+    color: cols[k], now: winOf(r), ref: null,
+    value: h => h.win?.[r[C.id]] ?? null,
+    key: `${esc(r[C.name])} ${pct(winOf(r))}`,
+    tip: h => h.win?.[r[C.id]] != null ? `${esc(r[C.name])} <span class="num">${pct(h.win[r[C.id]])}</span>` : null,
+  }));
+  drawChart(hist, series, v => `${+(v * 100).toFixed(1)}%`, "Win probability over time", "");
+}
+
+// Open positions in the frame's books: one entry per held market, largest stake first.
+function positionsAt(f) {
+  const out = [], quote = {};
+  for (const [k, b] of Object.entries(f.books || {})) {
+    if (b.settled) continue;
+    for (const side of ["yes", "no"]) for (const [m, n] of Object.entries(b[side] || {})) {
+      if (!n) continue;
+      const paid = b.entry?.[side]?.[m] ?? null;
+      out.push({ ticker: m, side, n, paid, ref: paid == null ? null : side === "yes" ? paid : 1 - paid,
+        name: S.ev.names?.[S.ev.tickers?.[m]] || m.split("-").pop(),
+        market: k === "W" ? "to win" : `${k} leader`, stake: n * (paid ?? 0.5) });
+    }
+  }
+  const last = (S.ev.history || []).filter(h => new Date(h.time) <= new Date(f.t)).pop();
+  for (const p of out) {
+    p.now = last?.pos?.[p.ticker]?.[0] ?? null;
+    p.nowSide = p.now == null ? null : p.side === "yes" ? p.now : 1 - p.now;
+  }
+  return out.sort((a, b) => b.stake - a.stake);
+}
+const cents = v => v == null ? "–" : `${+(v * 100).toFixed(1)}c`;
+
+// Lines over time on one shared y-scale, with optional dashed reference lines, end dots,
+// a legend and a hover crosshair + tooltip.
+function drawChart(hist, series, fmt, label, extraKey) {
+  const box = $("chart"), keys = $("keys");
   const W = 720, H = 240, L = 40, R = 10, T = 10, B = 26;
   const t0 = new Date(hist[0].time), t1 = new Date(hist[hist.length - 1].time);
   const span = Math.max(1, t1 - t0);
-  let ymax = 0;
-  for (const h of hist) for (const r of top) ymax = Math.max(ymax, h.win[r[C.id]] ?? 0);
-  ymax = Math.min(1, Math.max(0.1, Math.ceil(ymax * 10) / 10));
+  // y range covers every plotted point, current values and reference lines, on round steps
+  let vmax = 0;
+  for (const s of series) {
+    vmax = Math.max(vmax, s.now ?? 0, s.ref ?? 0);
+    for (const h of hist) vmax = Math.max(vmax, s.value(h) ?? 0);
+  }
+  const [ymax, ystep] = niceScale(vmax);
   const x = t => L + (W - L - R) * ((new Date(t) - t0) / span);
   const y = v => T + (H - T - B) * (1 - v / ymax);
-  const palette = ["--board", "--under", "--edge-up", "--edge-dn", "--muted", "--good"].map(css);
+  const muted = css("--muted"), surface = css("--panel");
   let g = "";
-  for (let k = 0; k <= 4; k++) {
-    const v = ymax * k / 4;
+  for (let v = 0; v <= ymax + 1e-9; v += ystep) {
     g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${css("--line")}" stroke-width="1"/>`;
-    g += `<text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="${css("--muted")}">${Math.round(v * 100)}%</text>`;
+    g += `<text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="${muted}">${fmt(v)}</text>`;
   }
   const days = [...new Set(hist.map(h => new Date(h.time).toDateString()))];
-  for (const d of days) {
-    const h = hist.find(q => new Date(q.time).toDateString() === d);
-    g += `<text x="${x(h.time)}" y="${H - 8}" font-size="11" fill="${css("--muted")}">${new Date(h.time).toLocaleDateString("en-US", {weekday: "short"})}</text>`;
+  if (days.length > 1) {
+    for (const d of days) {
+      const h = hist.find(q => new Date(q.time).toDateString() === d);
+      g += `<text x="${x(h.time)}" y="${H - 8}" font-size="11" fill="${muted}">${new Date(h.time).toLocaleDateString("en-US", {weekday: "short"})}</text>`;
+    }
+  } else {                                    // under a day of history: label start and end times
+    const hm = t => new Date(t).toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit"});
+    g += `<text x="${L}" y="${H - 8}" font-size="11" fill="${muted}">${hm(t0)}</text>`;
+    g += `<text x="${W - R}" y="${H - 8}" font-size="11" text-anchor="end" fill="${muted}">${hm(t1)}</text>`;
   }
-  top.forEach((r, k) => {
-    const pts = hist.filter(h => h.win[r[C.id]] != null).map(h => `${x(h.time).toFixed(1)},${y(h.win[r[C.id]]).toFixed(1)}`);
-    if (pts.length > 1) g += `<polyline points="${pts.join(" ")}" fill="none" stroke="${palette[k]}" stroke-width="${k === 0 ? 2.5 : 1.6}"/>`;
-    const last = hist.slice().reverse().find(h => h.win[r[C.id]] != null);
-    if (last) g += `<circle cx="${x(last.time)}" cy="${y(last.win[r[C.id]])}" r="3" fill="${palette[k]}"/>`;
+  g += `<line id="xhair" y1="${T}" y2="${H - B}" stroke="${muted}" stroke-width="1" visibility="hidden"/>`;
+  for (const s of series) {
+    if (s.ref != null) g += `<line x1="${L}" x2="${W - R}" y1="${y(s.ref)}" y2="${y(s.ref)}" stroke="${s.color}" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+    const pts = hist.filter(h => s.value(h) != null).map(h => `${x(h.time).toFixed(1)},${y(s.value(h)).toFixed(1)}`);
+    if (pts.length > 1) g += `<polyline points="${pts.join(" ")}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const last = hist.slice().reverse().find(h => s.value(h) != null);
+    if (last) g += `<circle cx="${x(last.time)}" cy="${y(s.value(last))}" r="4" fill="${s.color}" stroke="${surface}" stroke-width="2"/>`;
+  }
+  g += `<rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent"/>`;
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${g}</svg><div class="tip" hidden></div>`;
+  keys.innerHTML = series.map(s => `<span><i style="background:${s.color}"></i>${s.key}</span>`).join("")
+    + (extraKey ? `<span class="dim">${esc(extraKey)}</span>` : "");
+
+  const svg = box.querySelector("svg"), tip = box.querySelector(".tip"), xh = svg.querySelector("#xhair");
+  const hide = () => { tip.hidden = true; xh.setAttribute("visibility", "hidden"); };
+  svg.addEventListener("pointermove", ev => {
+    const rect = svg.getBoundingClientRect(), sx = (ev.clientX - rect.left) * W / rect.width;
+    if (sx < L - 10 || sx > W - R + 10) return hide();
+    let h = hist[0];
+    for (const q of hist) if (Math.abs(x(q.time) - sx) < Math.abs(x(h.time) - sx)) h = q;
+    xh.setAttribute("x1", x(h.time)); xh.setAttribute("x2", x(h.time)); xh.setAttribute("visibility", "visible");
+    const rows = series.filter(s => s.value(h) != null).sort((a, b) => s_val(b, h) - s_val(a, h));
+    tip.innerHTML = `<b>${esc(fmtTime(h.time))}</b>` + rows.map(s => `<div><i style="background:${s.color}"></i>${s.tip(h)}</div>`).join("");
+    tip.hidden = false;
+    const px = x(h.time) * rect.width / W + rect.left - box.getBoundingClientRect().left;
+    tip.style.left = (px > box.clientWidth / 2 ? px - tip.offsetWidth - 12 : px + 12) + "px";
   });
-  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Win probability over time">${g}</svg>`;
-  keys.innerHTML = top.map((r, k) => `<span><i style="background:${palette[k]}"></i>${esc(r[C.name])} ${pct(r[C.win_blend] ?? r[C.win])}</span>`).join("");
+  svg.addEventListener("pointerleave", hide);
+}
+const s_val = (s, h) => s.value(h) ?? -1;
+
+// Round axis maximum and step (at most 5 gridlines) for values up to vmax.
+function niceScale(vmax) {
+  for (const s of [0.01, 0.02, 0.05, 0.1, 0.2, 0.25]) if (vmax <= s * 4) return [Math.max(s, Math.ceil(vmax / s - 1e-9) * s), s];
+  return [1, 0.25];
+}
+
+// Colour follows the entity (player or market), not the rank: it keeps its slot while it stays
+// plotted; a newcomer takes the first free slot. One map per view, reset for each event.
+const SERIES = ["--s1", "--s2", "--s3", "--s4", "--s5", "--s6"];
+function seriesColors(view, ids) {
+  if (S.colorEv !== S.ev.id) { S.colorEv = S.ev.id; S.colorOf = {}; }
+  const map = S.colorOf[view] = S.colorOf[view] || {};
+  for (const id of Object.keys(map)) if (!ids.includes(id)) delete map[id];
+  const used = new Set(Object.values(map));
+  for (const id of ids) if (map[id] == null) {
+    const k = SERIES.findIndex((_, i) => !used.has(i)); map[id] = k; used.add(k);
+  }
+  return ids.map(id => css(SERIES[map[id]]));
 }
 
 function renderAlerts(f) {
@@ -352,7 +480,12 @@ $("play").addEventListener("click", () => {
 });
 $("speed").addEventListener("change", () => { if (S.timer) { stop(); $("play").click(); } });
 $("scrub").addEventListener("input", e => { S.i = Number(e.target.value); render(); });
-$("ev-select").addEventListener("change", e => loadEvent(e.target.value));
+for (const b of document.querySelectorAll("#chart-view button")) b.addEventListener("click", () => {
+  S.view = b.dataset.view;
+  try { localStorage.setItem("desk-chart-view", S.view); } catch (e) {}
+  if (S.ev) renderChart(frame());
+});
+$("ev-select").addEventListener("change", e => e.target.value === "live" ? tryLive(true) : loadEvent(e.target.value));
 $("file").addEventListener("change", async e => {
   const file = e.target.files[0]; if (!file) return;
   try {
@@ -364,10 +497,15 @@ $("file").addEventListener("change", async e => {
 });
 
 (async () => {
-  if (await tryLive()) return;
-  try { S.index = await getJSON("playback/index.json"); } catch (e) { $("ev-sub").textContent = "No playback data found next to this page."; return; }
-  $("ev-select").innerHTML = S.index.slice().reverse().map(e => `<option value="${esc(e.id)}">${esc(e.start)} · ${esc(e.name)}</option>`).join("");
+  const live = await tryLive(true);
+  if (live) pollLive();
+  try { S.index = await getJSON("playback/index.json"); }
+  catch (e) { if (!live) { $("ev-sub").textContent = "No playback data found next to this page."; return; } }
+  const opts = S.index.slice().reverse().map(e => `<option value="${esc(e.id)}">${esc(e.start)} · ${esc(e.name)}</option>`);
+  if (live) opts.unshift(`<option value="live">Live · ${esc(S.liveName)}</option>`);
+  $("ev-select").innerHTML = opts.join("");
   renderSeason();
+  if (live) return;
   const first = S.index[S.index.length - 1];
   if (first) { await loadEvent(first.id); S.i = Math.floor(S.ev.frames.length * 0.6); $("scrub").value = S.i; render(); }
 })();

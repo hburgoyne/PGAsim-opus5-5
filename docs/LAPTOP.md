@@ -9,8 +9,9 @@ is lost to those tests. Nothing here places orders. Details of the files and the
 
 ```bash
 git clone https://github.com/hburgoyne/PGAsim-opus5-5.git && cd PGAsim-opus5-5
-python3 -m pip install -e .        # Python 3.11+; no API keys needed
-python3 -m pytest -q tests         # should pass in a few seconds
+python3 -m venv .venv             # Homebrew/system Python refuses pip installs outside a venv
+.venv/bin/python -m pip install -e . pytest   # Python 3.11+; pandas < 3; no API keys needed
+.venv/bin/python -m pytest -q tests   # should pass in a few seconds
 ```
 
 ## Start it (and leave it)
@@ -21,7 +22,8 @@ macOS, from the repo folder, laptop **plugged in**:
 mkdir -p data/live && caffeinate -is nohup python3 -u -m scripts.live run >> data/live/recorder.log 2>&1 &
 ```
 
-* `caffeinate -is` keeps the Mac awake while the process runs (on mains power).
+* `caffeinate -is` keeps the Mac awake while the process runs. The `-s` part only works on
+  mains power: on battery the Mac can still sleep (always when the lid closes).
 * `nohup ... &` lets you close the terminal window; `-u` writes the log line by line.
 * `run` = recorder + paper-trading engine + desk UI at http://localhost:8765/. If you only care
   about the forward tests, `record` instead of `run` saves the same files with far less CPU (the
@@ -34,13 +36,44 @@ action (plugged in): Do nothing*. Linux: `systemd-inhibit python3 -m scripts.liv
 Check it is alive: `tail data/live/recorder.log` (errors print there), `ls data/live/` (one folder per
 ESPN event), or open the desk. Stop it: `pkill -f scripts.live`.
 
+### Restart automatically (macOS, launchd)
+
+A LaunchAgent restarts the recorder after a crash and at login (not before: after an update
+reboot someone has to log in, or automatic login must be on). launchd jobs cannot read
+`~/Documents`, `~/Desktop` or `~/Downloads` (macOS privacy protection; the job exits with code
+78 or "operation not permitted"), so keep the clone elsewhere, e.g. `~/Code`.
+`~/Library/LaunchAgents/com.pgasim.recorder.plist`:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>com.pgasim.recorder</string>
+  <key>ProgramArguments</key><array>
+    <string>/bin/zsh</string><string>-c</string>
+    <string>cd "$HOME/Code/PGAsim-opus5-5" &amp;&amp; exec /usr/bin/caffeinate -is .venv/bin/python -u -m scripts.live run &gt;&gt; data/live/recorder.log 2&gt;&amp;1</string>
+  </array>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ThrottleInterval</key><integer>60</integer>
+  <key>StandardOutPath</key><string>/tmp/pgasim-recorder.launchd.log</string>
+  <key>StandardErrorPath</key><string>/tmp/pgasim-recorder.launchd.log</string>
+</dict></plist>
+```
+
+Start with `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.pgasim.recorder.plist`,
+stop with `launchctl bootout gui/$(id -u)/com.pgasim.recorder` (`pkill` alone is undone by
+launchd within a minute). The README has the full command list.
+
 ## Each week (Monday-Wednesday, about 10 minutes)
 
 ```bash
-git pull && python3 -m scripts.live prep
+git stash -u && git pull && git stash drop; python3 -m scripts.live prep
 ```
 
-Refreshes results, ratings and world rankings so the engine's model is current. The recordings do
+Refreshes results, ratings and world rankings so the engine's model is current. Prep rewrites
+committed files in `data/`, which would block the next `git pull`; the stash drops last week's
+prep output first (prep rebuilds it). The recordings do
 not depend on it (replays rebuild ratings from data before each event), so a missed week only
 affects the live desk.
 

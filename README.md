@@ -30,6 +30,29 @@ python -m scripts.live run          # live desk at http://localhost:8765/ (tourn
 
 Recording the forward tests on a laptop: [`docs/LAPTOP.md`](docs/LAPTOP.md).
 
+### Recorder cheat sheet (macOS, launchd)
+
+These assume a venv in `.venv/` and a LaunchAgent at
+`~/Library/LaunchAgents/com.pgasim.recorder.plist` (set up per machine, not in the repo) that runs
+`caffeinate -is .venv/bin/python -u -m scripts.live run` with `KeepAlive`. launchd cannot read
+`~/Documents`, `~/Desktop` or `~/Downloads`, so keep the clone elsewhere (e.g. `~/Code`).
+
+```bash
+# start
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.pgasim.recorder.plist
+# stop (killing the process is not enough: launchd restarts it)
+launchctl bootout gui/$(id -u)/com.pgasim.recorder
+# status
+launchctl print gui/$(id -u)/com.pgasim.recorder | grep -E "state =|pid ="
+tail -20 data/live/recorder.log            # desk: http://localhost:8765/
+# disk used by recordings
+.venv/bin/python -m scripts.live size
+# weekly prep (Mon-Wed); the stash drops last week's prep output so the pull applies cleanly
+git stash -u && git pull && git stash drop; .venv/bin/python -m scripts.live prep
+# back up after each event (data/live/ is git-ignored and the only copy)
+rsync -a data/live/ ~/Library/Mobile\ Documents/com~apple~CloudDocs/PGAsim-live/
+```
+
 All raw API responses are committed under `data/raw/` (except DataGolf, whose terms forbid
 redistribution), so every table and result can be rebuilt offline; see docs/ARCHITECTURE.md.
 Nothing in this repository places real orders.

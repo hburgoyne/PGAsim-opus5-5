@@ -3,7 +3,7 @@ name = "pgasim"
 version = "0.1.0"
 description = "PGA Tour live win-probability simulator and Kalshi market experiment"
 requires-python = ">=3.11"
-dependencies = ["numpy", "pandas", "requests", "pyarrow", "scipy"]
+dependencies = ["numpy", "pandas<3", "requests", "pyarrow", "scipy"]
 
 [tool.setuptools.packages.find]
 include = ["pgasim*"]

@@ -110,11 +110,13 @@ overstates what to expect.
               win_mkt, win_blend,                  # Kalshi de-vigged, blend (null if no quote)
               rl_model, rl_market, rl_blend} ],    # round-leader of target_round (if any)
   bankroll, winner_bankroll,
-  books: {R1|R2|R3|W: {start, cash, cost, yes: {ticker: n}, no: {ticker: n}, settled}},
+  books: {R1|R2|R3|W: {start, cash, cost, yes: {ticker: n}, no: {ticker: n},
+                      entry: {yes: {ticker: avg price paid}, no: {...}}, settled}},
   settled: {book: {pnl, R, bankroll_after, fills}},
   alerts: [ {time, book, text, status: open | filled N | expired} ],
   tickers: {ticker: player_id}, names: {player_id: name},
-  history: [ {t, win: {player_id: p}} ] }
+  history: [ {t, win: {player_id: p},             # top 12 by win probability
+              pos: {ticker: [Kalshi YES mid, blend]}} ] }   # open positions (chart "My positions")
 ```
 
 **Playback file** (`data/playback/<espn id>.json`, from `scripts/build_playback.py`):

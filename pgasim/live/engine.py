@@ -361,14 +361,33 @@ class Engine:
             rows.append(row)
         rows.sort(key=lambda x: (not x["alive"], x["to_par"], -x["holes"]))
         top = sorted(rows, key=lambda x: -(x["win_blend"] or x["win"]))[:12]
-        self.s.history.append(dict(time=str(f.time), win={x["id"]: x["win_blend"] or x["win"] for x in top},
-                                   rl={x["id"]: x.get("rl_blend") or x.get("rl_model") for x in rows
-                                       if (x.get("rl_blend") or x.get("rl_model") or 0) > 0.03}))
-        books = {}
+        # Display only (nothing below feeds a decision): for each open position, the average price
+        # paid, and per frame the market's YES mid and the blend for that market.
+        by_id = {x["id"]: x for x in rows}
+        quote = {m: (bid, ask, str(pid)) for m, bid, ask, pid in
+                 zip(f.quotes.ticker, f.quotes.bid, f.quotes.ask, f.quotes.player_id)}
+        books, pos = {}, {}
         for k, b in self.s.books.items():
+            entry = {"yes": {}, "no": {}}
+            for side, held in (("yes", b.yes), ("no", b.no)):
+                for m, n in held.items():
+                    if not n:
+                        continue
+                    buys = [(e[4], e[5]) for e in b.ledger if e[1] == m and e[2] == side and e[3] == "buy"]
+                    if buys:
+                        entry[side][m] = round(sum(c * px for c, px in buys) / sum(c for c, _ in buys), 4)
+                    bid, ask, pid = quote.get(m, (None, None, None))
+                    mid = (bid + ask) / 2 if bid is not None and ask is not None and np.isfinite(bid + ask) else None
+                    x = by_id.get(pid, {})
+                    blend = x.get("win_blend") if k == "W" else (x.get("rl_blend") if k == f"R{target}" else None)
+                    pos[m] = [_r(mid), blend]
             books[k] = dict(start=round(b.bankroll, 2), cash=round(b.cash, 2), cost=round(b.cost, 2),
                             yes={m: n for m, n in b.yes.items() if n}, no={m: n for m, n in b.no.items() if n},
-                            settled=self.s.settled.get(k))
+                            entry=entry, settled=self.s.settled.get(k))
+        self.s.history.append(dict(time=str(f.time), win={x["id"]: x["win_blend"] or x["win"] for x in top},
+                                   rl={x["id"]: x.get("rl_blend") or x.get("rl_model") for x in rows
+                                       if (x.get("rl_blend") or x.get("rl_model") or 0) > 0.03},
+                                   pos=pos))
         return dict(time=str(f.time), event=dict(id=self.ev.event_id, name=self.ev.name, season=self.ev.season,
                                                   rounds=self.ev.n_rounds),
                     target_round=target, final=f.final, players=rows,
