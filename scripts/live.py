@@ -56,11 +56,22 @@ def engine_loop(event_dir: Path, every: int, stop: threading.Event) -> None:
             if eng is None:
                 rat = current_ratings(f.players.player_id.tolist(), f.event.start)
                 eng = Engine(feed, rat, n_sims=1500)
-                state_file = event_dir / "paper_state.json"
-                if state_file.exists():          # resume the paper bankroll after a restart
-                    saved = json.loads(state_file.read_text())
-                    eng.s.bankroll = saved.get("bankroll", eng.s.bankroll)
-                    eng.s.winner_bankroll = saved.get("winner_bankroll", eng.s.winner_bankroll)
+                # After a restart, rebuild positions, orders, settled rounds and chart history by
+                # stepping through what was recorded so far (5-minute frames, ~1-2 min per event
+                # day). The paper record is therefore always the current rules applied to the
+                # whole recording, never a mix of runs.
+                past = [t for t in feed.times() if t < f.time]
+                if past:
+                    print(f"catching up {len(past)} recorded frames for {event_dir.name}", flush=True)
+                    for t in past:
+                        pf = feed.frame(t)
+                        if pf.event is None or pf.players.empty:
+                            continue
+                        try:
+                            eng.step(pf)
+                        except Exception as exc:     # same tolerance as the live loop below
+                            print("engine error (catch-up):", t, exc, flush=True)
+                    f = feed.frame()
             st = eng.step(f)
             # The engine's history holds the top 12 by win probability each frame (players are in
             # leaderboard order, so taking the first N missed favourites before the event). Thin it

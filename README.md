@@ -15,7 +15,7 @@ Sister project of an F1 experiment; the plan and lessons carried over are in
 | 1. Data | ESPN hole-by-hole 2010-2026 (PGA Tour, Korn Ferry) and round scores (DP World, LIV), OWGR history, weather, Kalshi metadata and hourly candles. | [`docs/DATA.md`](docs/DATA.md) |
 | 2. Model | Causal skill ratings (all tours + OWGR prior), winner simulator, hole-by-hole round simulator. Winner: about level with Kalshi; blend +0.07 nats, not significant vs the sharpened-market placebo. **Round leaders: blend beats the sharpened market by 0.078 nats out of sample (CI +0.03 .. +0.14).** | [`docs/MODEL.md`](docs/MODEL.md) |
 | 3. Strategy | Pre-registered backtests: round leaders +1.4-1.9 % per round on the test half but CI includes 0 (H2 narrowly failed); winner markets failed (H3: +2.9 % per event, CI -0.2 .. +6.8 %, re-scored 2026-11-29). Exploratory: the NO side of both strategies earns ~0; a model-free longshot fade loses (H4 registered forward). | [`docs/PREREGISTRATION.md`](docs/PREREGISTRATION.md) |
-| 4. Live | Recorder, paper-trading engine (H2 rules, bankroll compounds per settled round) and desk UI with 2026 playback. Not yet run on a live event. | [`docs/LIVE.md`](docs/LIVE.md) |
+| 4. Live | Recorder, paper-trading engine (H2 rules, bankroll compounds per settled round) and desk UI with 2026 playback. Recording live from the 2026 Hero World Challenge (H2b forward test); decisions hourly on the backtests' schedule (amended 2026-12-04). | [`docs/LIVE.md`](docs/LIVE.md) |
 
 Code map, data flow, tables and the full rebuild order: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 Known weaknesses and open items: [`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md).

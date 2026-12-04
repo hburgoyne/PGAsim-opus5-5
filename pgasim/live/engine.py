@@ -1,7 +1,8 @@
 """Live / replay engine: frame -> model probabilities, market probabilities, blend, paper trades.
 
 Paper trading follows the pre-registered H2 rules (docs/PREREGISTRATION.md) on round-leader
-markets: at each frame, for the round being played (or about to start), edge >= 1c after fees,
+markets: once an hour from 1 h before the round's first tee time (the backtests' schedule, see
+DECIDE_EVERY), for the round being played, edge >= 1c after fees,
 0.25 multi-outcome Kelly, at most 50 % of the bankroll deployed, limit orders at the current quote
 that fill only if the market trades through them afterwards (feed.fillable), Kalshi taker fees,
 exits when the edge flips. The bankroll compounds only when a round settles: each round's book
@@ -31,6 +32,13 @@ MAX_UNMATCHED = 0.03                   # no trading when unquoted alive players 
 PARS = (3, 4, 5)
 SHRINK = 300.0
 ORDER_TTL = pd.Timedelta(minutes=60)
+# Decision schedule of the backtests (H2 / H3): one decision per book per hour. Round leaders only
+# from 1 h before the round's first tee time to 11 h after it (scripts/eval_round_leader.py);
+# winner markets only while play is on, i.e. a hole was completed in the last hour
+# (pgasim/data/snapshots.py). Deciding every frame instead re-ran the Kelly sizing on simulation
+# noise each minute and churned fees (amendment in docs/PREREGISTRATION.md, H2b).
+DECIDE_EVERY = pd.Timedelta(hours=1)
+RL_OPEN, RL_CLOSE = pd.Timedelta(hours=1), pd.Timedelta(hours=11)
 
 
 @dataclass
@@ -72,6 +80,9 @@ class Engine:
         self.s = EngineState(bankroll=bankroll, winner_bankroll=bankroll)
         self.prev_t = None
         self.markets: dict = {}            # ticker -> (player_id, round) for every market seen
+        self.last_decision: dict = {}      # book -> time of its last decision
+        self.n_holes = 0
+        self.last_play = None              # last frame at which a hole was completed
 
     # ------------------------------------------------------------------ state
     def player_state(self, f) -> pd.DataFrame:
@@ -196,8 +207,20 @@ class Engine:
             self.s.books[key] = Book(bank)
         return self.s.books[key]
 
+    def _due(self, key: str, t) -> bool:
+        last = self.last_decision.get(key)
+        return last is None or t - last >= DECIDE_EVERY
+
+    def _rl_window(self, f, target: int) -> bool:
+        tee = f.rounds.loc[f.rounds["round"] == target, "tee_time"].dropna()
+        if tee.empty:
+            return False
+        first = pd.Timestamp(tee.min())
+        return first - RL_OPEN <= f.time <= first + RL_CLOSE
+
     def _decide(self, key: str, t, q: pd.DataFrame, p: pd.Series, names: dict, label: str):
         """H2 rules for one book: exits on flipped edge, then fractional Kelly entries."""
+        self.last_decision[key] = t
         book = self._book(key)
         q = q[q.player_id.isin(p.index)].copy()
         if q.empty:
@@ -303,6 +326,8 @@ class Engine:
             self.markets[m] = (pid, rr)
         if self.prev_t is not None:
             self._fill_orders(t)
+        if len(f.holes) > self.n_holes:
+            self.n_holes, self.last_play = len(f.holes), t
         p = self.player_state(f)
         alive = p.set_index("player_id").alive
         names = dict(zip(p.player_id, p.name))
@@ -323,7 +348,8 @@ class Engine:
             if len(m):
                 b = self.blend(m, rl, W_ROUND, alive)
                 gap = float(rl[[i for i in rl.index if alive.get(i, False) and i not in m.index]].sum())
-                if f"R{target}" not in self.s.settled and gap <= MAX_UNMATCHED:
+                if f"R{target}" not in self.s.settled and gap <= MAX_UNMATCHED \
+                        and self._due(f"R{target}", t) and self._rl_window(f, target):
                     self._decide(f"R{target}", t, q, b, names, f"R{target} leader")
                 out_rl = pd.DataFrame(dict(model=rl, market=m, blend=b))
             else:
@@ -332,7 +358,8 @@ class Engine:
         mw = self.market_probs(qw, alive)
         bw = self.blend(mw, win["win"], W_WIN, alive) if len(mw) else pd.Series(dtype=float)
         gap_w = float(win["win"][[i for i in win.index if alive.get(i, False) and i not in mw.index]].sum())
-        if len(mw) and not f.final and gap_w <= MAX_UNMATCHED:
+        in_play = self.last_play is not None and t - self.last_play <= pd.Timedelta(hours=1)
+        if len(mw) and not f.final and gap_w <= MAX_UNMATCHED and in_play and self._due("W", t):
             self._decide("W", t, qw, bw, names, "to win")
         if f.final and "W" in self.s.books and hasattr(self.feed, "results"):
             # settle only once Kalshi has posted a winner (live, results can lag ESPN's "final")

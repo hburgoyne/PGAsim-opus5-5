@@ -221,9 +221,18 @@ class LiveFeed:
         t = t or pd.Timestamp.now(tz="UTC")
         self._update_holes(t)
         lbs = self._files("leaderboard", t)
-        lb = read_cache(lbs[-1]) if lbs else None
-        e = (lb or {}).get("events", [{}])[0]
-        comp = _main_competition(e) or {}
+        # newest leaderboard with each player listed once (one 2026 Hero response repeated a player
+        # in place of three others); fall back up to 5 polls
+        for f in reversed(lbs[-6:]):
+            lb = read_cache(f)
+            e = (lb or {}).get("events", [{}])[0]
+            comp = _main_competition(e) or {}
+            ids = [str(pl.get("id") or pl["athlete"].get("id")) for pl in comp.get("competitors", [])
+                   if "athlete" in pl]
+            if len(ids) == len(set(ids)):
+                break
+        else:
+            lb, e, comp = None, {}, {}
         tour = e.get("tournament", {})
         players, rounds = [], []
         for pl in comp.get("competitors", []):
@@ -247,7 +256,9 @@ class LiveFeed:
                 rd = rd.drop(columns="start_hole").join(first, on=["player_id", "round"])
                 rd["start_hole"] = rd.start_hole.fillna(1)
             rounds = rd
-        rounds = pd.DataFrame(rounds, columns=["player_id", "round", "tee_time", "start_hole"])
+        # ESPN occasionally lists a round twice for a player (seen at the 2026 Hero); keep the first
+        rounds = pd.DataFrame(rounds, columns=["player_id", "round", "tee_time", "start_hole"]) \
+            .drop_duplicates(["player_id", "round"])
         courses = e.get("courses") or []
         pars = {h["number"]: int(h["shotsToPar"]) for h in (courses[0].get("holes", []) if courses else [])}
         if self.event is None and e:

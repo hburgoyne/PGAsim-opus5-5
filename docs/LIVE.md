@@ -30,9 +30,12 @@ Python 3.11+. No API keys are needed: ESPN, Kalshi market data and OWGR are publ
    ```
 
    Then open http://localhost:8765/ . The recorder polls ESPN and Kalshi every 60 s, the engine
-   updates every minute, and the page refreshes itself every 30 s. BUY / SELL alerts are also
-   printed in the terminal. Stop with Ctrl-C; restarting resumes the paper bankroll from
-   `data/live/<event>/paper_state.json`.
+   updates every minute, and the page refreshes itself every 30 s. Paper trades are decided once
+   an hour per book, on the backtests' schedule (round leaders from 1 h before the round's first
+   tee time to 11 h after it; winner markets while play is on). BUY / SELL alerts are also printed
+   in the terminal. Stop with Ctrl-C; on restart the engine steps through everything recorded so
+   far for the event (about 1-2 minutes per event day) to rebuild positions, settled rounds and the
+   chart, then carries on live.
 
    `python -m scripts.live record` records without running the model (useful on a weak machine).
 
@@ -84,7 +87,7 @@ The same page (`ui/desk.html`) runs in three ways:
 * **Live** at http://localhost:8765/ while `scripts.live run` is running.
 * **Playback** of every 2026 event with round-leader markets, replayed through the same engine
   from the historical data (published as an artifact, or locally from `data/playback/`; rebuild
-  with `python -m scripts.build_playback 2026`).
+  with `python -m scripts.build_playback 2026 --rebuild`).
 * **Open state file**: drag in a `state.json` from a live run or a `data/playback/*.json` file.
 
 Columns: Kalshi = de-vigged mid; Blend = the trading signal; Edge = blend minus Kalshi in

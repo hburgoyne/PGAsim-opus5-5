@@ -91,7 +91,7 @@ It **stops or pauses** when:
   recording has a gap; a gap over 2 hours during an event drops that event from H5. Keep it on
   mains power with the lid open (or closed with an external display, which keeps a Mac awake).
 * **the laptop restarts or you log out**: nothing restarts it. Run the start command again; it
-  carries on in the same folders and the paper bankroll resumes from `paper_state.json`.
+  carries on in the same folders and the paper engine rebuilds its state from the recording.
 * **macOS or Windows updates** reboot the machine: same as above. Check after updates.
 
 ## How much storage?

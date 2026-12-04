@@ -98,7 +98,7 @@ python -m scripts.audit_markets > /dev/null       # market_panel_1h + audit outp
 python -m scripts.compare_market v2
 python -m scripts.eval_round_leader 2026 2026 hourly && python -m scripts.compare_round_leader
 python -m scripts.backtest_round_leader 1000 && python -m scripts.backtest_winner 1000
-python -m scripts.build_playback 2026
+python -m scripts.build_playback 2026 --rebuild
 python -m pytest -q tests
 ```
 

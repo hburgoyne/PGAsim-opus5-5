@@ -148,6 +148,23 @@ PGA Tour round-leader market from 2026-12-01 on, using live-recorded ESPN leader
 Kalshi order books (fills checked against recorded depth, decisions within 5 minutes of a
 scoring update instead of hourly). Evaluated after 60 event-rounds with the H2 pass criteria.
 
+**Amendment (2026-12-04, during the first event, the 2026 Hero World Challenge).** The live
+engine as first run decided on every one-minute frame and on every frame the round's markets were
+quoted, from about 36 h before round 1. Round 1 produced 210 orders and 202 fills (H2 test half:
+9.4 fills per round), about 40 of them edge-flip sells: the hole simulator is re-run each minute
+and its sampling noise moved players back and forth across the 1c edge test, and each fill paid a
+fee rounded up to the cent on small displayed sizes. That is not the rule H2 tested, and
+"decisions within 5 minutes of a scoring update" was never backtested. **Amended to the H2 / H3
+backtest schedule:** one decision per book per hour; round leaders only from 1 h before the
+round's first tee time to 11 h after it (`scripts/eval_round_leader.py`); winner markets only while
+a hole was completed in the last hour (`pgasim/data/snapshots.py`). Fills stay as registered
+(displayed depth in the first recorded book after the decision). Edge, sizing, exits, fees and
+signal are unchanged. The amendment was made after seeing that round's paper P&L (-5.1 %); it
+restores the tested schedule rather than choosing among alternatives by P&L. H2b is scored by
+replaying every recording with the amended engine (`pgasim.live`), including this event from its
+start. The per-minute run's alerts and settled round are kept beside that recording as
+`paper_state_per_minute_run.json` (git-ignored, like all of `data/live/`).
+
 ## H3 / H3b: trading Kalshi tournament-winner markets (registered 2026-11-28)
 
 Registered before any winner-market P&L was computed. (The winner log-loss result, blend vs the

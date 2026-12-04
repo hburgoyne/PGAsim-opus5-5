@@ -1,6 +1,7 @@
 """Replay past events through the live engine and write UI playback files.
 
-usage: python -m scripts.build_playback [season] [max_events]
+usage: python -m scripts.build_playback [season] [max_events] [--rebuild]
+Events already in the index are skipped unless --rebuild (needed after any engine change).
 Writes data/playback/index.json (one row per event, with the paper results) and
 data/playback/<event_id>.json (frames: leaderboard top 30, probabilities, alerts, books).
 """
@@ -33,7 +34,7 @@ def compact(st: dict) -> dict:
                 books=st["books"], settled=st["settled"])
 
 
-def main(season: int, limit: int | None) -> None:
+def main(season: int, limit: int | None, rebuild: bool = False) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     ev = pd.read_parquet(P / "events.parquet")
     kmk = pd.read_parquet(P / "kalshi_markets.parquet")
@@ -46,7 +47,7 @@ def main(season: int, limit: int | None) -> None:
     for _, e in todo.iterrows():
         if limit and n >= limit:
             break
-        if e.event_id in index:
+        if e.event_id in index and not rebuild:
             continue
         try:
             feed = HistoricalFeed(e.event_id)
@@ -76,4 +77,5 @@ def main(season: int, limit: int | None) -> None:
 
 
 if __name__ == "__main__":
-    main(int(sys.argv[1]) if len(sys.argv) > 1 else 2026, int(sys.argv[2]) if len(sys.argv) > 2 else None)
+    args = [a for a in sys.argv[1:] if a != "--rebuild"]
+    main(int(args[0]) if args else 2026, int(args[1]) if len(args) > 1 else None, "--rebuild" in sys.argv)
