@@ -14,6 +14,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from pgasim.data.snapshots import tagged
 from pgasim.http import REPO
 
 P = REPO / "data" / "processed"
@@ -23,7 +24,7 @@ START = 1000.0
 
 
 def returns(bankroll: int, sig: str, half: str | None) -> np.ndarray:
-    t = pd.read_parquet(P / f"h2_backtest_{bankroll}.parquet")
+    t = pd.read_parquet(tagged(P / f"h2_backtest_{bankroll}.parquet"))
     t = t[t.signal == sig]
     if half:
         t = t[t.half == half]
@@ -79,8 +80,8 @@ def main() -> None:
     for name, (rs, rb) in list(scen.items()) + [("E  out-of-sample, edge uncertain (central case)", (None, None))]:
         if rs is None:
             # pair the two bankroll levels by event-round so a redraw picks the same round
-            t = pd.read_parquet(P / "h2_backtest_1000.parquet")
-            u = pd.read_parquet(P / "h2_backtest_10000.parquet")
+            t = pd.read_parquet(tagged(P / "h2_backtest_1000.parquet"))
+            u = pd.read_parquet(tagged(P / "h2_backtest_10000.parquet"))
             k = ["event_id", "target"]
             j = t[(t.signal == "blend") & (t.half == "test")][k + ["R"]].merge(
                 u[(u.signal == "blend") & (u.half == "test")][k + ["R"]], on=k, suffixes=("_1", "_10"))

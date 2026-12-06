@@ -4,7 +4,9 @@ and what one-sided variants of the same rules would have done.
 Both test halves were already seen for H2 and H3, so every number here is descriptive.
 
 1. Attribution: the registered two-sided backtest (sides='both'), with each event-round's P&L
-   split by the side of the contract (buys, sells and settlements of YES vs NO), as % of bankroll.
+   split by the side of the contract (buys, sells and settlements of YES vs NO), as % of bankroll;
+   the $1 of each redeemed YES + NO pair goes half to each side (`side_pnl`, as Engine._settle;
+   column pnl_pair holds the redemptions), so pnl_yes + pnl_no = R.
 2. Counterfactual: identical rules but new purchases restricted to YES only or NO only
    (multi-outcome Kelly re-solved with only that side allowed).
 
@@ -23,7 +25,9 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 import pandas as pd
 
+from pgasim.data.snapshots import tagged
 from pgasim.http import REPO
+from pgasim.markets.backtest import side_pnl
 from pgasim.markets.kalshi import PGA_SERIES
 from scripts import backtest_round_leader as h2
 from scripts import backtest_winner as h3
@@ -35,7 +39,7 @@ SIDES = ("both", "yes", "no")
 
 def _data(market: str):
     if market == "leader":
-        d = h2.signals(pd.read_parquet(P / "round_leader_vs_market_2026.parquet"))
+        d = h2.signals(pd.read_parquet(tagged(P / "round_leader_vs_market_2026.parquet")))
         c = pd.read_parquet(P / "kalshi_candles_60m.parquet",
                             filters=[("series", "in", ["KXPGAR1LEAD", "KXPGAR2LEAD", "KXPGAR3LEAD"])])
         d["half"] = np.where(d.start >= h2.SPLIT, "test", "fit")
@@ -57,10 +61,11 @@ def job(args):
     for k, x in d.groupby(keys):
         R, book = h2.run_round(x, c, sig, bankroll, "flip", sides)
         L = pd.DataFrame(book.ledger, columns=["t", "m", "side", "action", "n", "price", "fee", "cash"])
-        pnl = L.groupby("side").cash.sum() if len(L) else pd.Series(dtype=float)
+        pnl = side_pnl(book.ledger)     # redeemed YES + NO pairs: half to each side
         buys = L[L.action == "buy"]
         rows.append(dict(market=market, signal=sig, sides=sides, key=str(k), half=x.half.iloc[0], R=R,
-                         pnl_yes=float(pnl.get("yes", 0.0)) / bankroll, pnl_no=float(pnl.get("no", 0.0)) / bankroll,
+                         pnl_yes=pnl["yes"] / bankroll, pnl_no=pnl["no"] / bankroll,
+                         pnl_pair=pnl["pair"] / bankroll,
                          buys_yes=int((buys.side == "yes").sum()), buys_no=int((buys.side == "no").sum()),
                          staked_yes=float(-buys[buys.side == "yes"].cash.sum()),
                          staked_no=float(-buys[buys.side == "no"].cash.sum()),
@@ -80,7 +85,7 @@ def main(bankroll: float) -> None:
     with ProcessPoolExecutor(4) as ex:
         t = pd.DataFrame([r for rows in ex.map(job, jobs) for r in rows])
     t["G"] = np.log1p(t.R)
-    t.to_parquet(P / f"side_split_{int(bankroll)}.parquet", index=False)
+    t.to_parquet(tagged(P / f"side_split_{int(bankroll)}.parquet"), index=False)
     rng = np.random.default_rng(0)
     print(f"\nbankroll ${bankroll:,.0f}; G = mean ln(1+R) per event-round (leader) / event (winner)")
     print("\n1. Attribution of the two-sided runs (mean P&L per unit, % of bankroll; CI over units)")

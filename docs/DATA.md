@@ -1,5 +1,7 @@
 # Data sources and tables
 
+**Pending the 2026-12-05 full re-run:** the tables were rebuilt (OTHER-hole par recovery, candle price columns, event mapping); row counts below predate the rebuild.
+
 All raw responses are cached as gzip JSON under `data/raw/<source>/` and committed (except DataGolf,
 see below), so every processed table can be rebuilt offline:
 

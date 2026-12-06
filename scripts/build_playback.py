@@ -4,6 +4,9 @@ usage: python -m scripts.build_playback [season] [max_events] [--rebuild]
 Events already in the index are skipped unless --rebuild (needed after any engine change).
 Writes data/playback/index.json (one row per event, with the paper results) and
 data/playback/<event_id>.json (frames: leaderboard top 30, probabilities, alerts, books).
+Each event starts from its own $1,000 (per-event view for the desk); chaining these per-event
+returns is NOT a season result. The season on one account is scripts/build_season.py
+(data/playback/season.json), which the desk's season card shows.
 """
 from __future__ import annotations
 
@@ -13,12 +16,13 @@ import time
 
 import pandas as pd
 
+from pgasim.data.snapshots import tagged
 from pgasim.http import REPO
 from pgasim.live.engine import Engine
 from pgasim.live.feed import HistoricalFeed
 
 P = REPO / "data" / "processed"
-OUT = REPO / "data" / "playback"
+OUT = tagged(REPO / "data" / "playback")      # T1 sensitivity runs write data/playback_<tag>
 KEEP = 30
 COLS = ["id", "name", "alive", "to_par", "holes", "thru", "today", "win", "win_mkt", "win_blend",
         "top10", "make_cut", "rl_model", "rl_market", "rl_blend"]

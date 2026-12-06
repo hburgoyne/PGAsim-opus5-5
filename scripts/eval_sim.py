@@ -16,6 +16,7 @@ import sys
 import numpy as np
 import pandas as pd
 
+from pgasim.data.snapshots import tagged
 from pgasim.http import REPO
 from pgasim.models.baselines import b0_probs, winner_log_loss
 from pgasim.models.sim import Snapshot, cut_rule, mu_field, simulate
@@ -87,7 +88,7 @@ def wave_inputs(s: pd.DataFrame, wt: pd.DataFrame, t, n_rounds: int, skill: np.n
 
 
 def main(first: int, last: int) -> None:
-    snaps = pd.read_parquet(P / "snapshots_1h.parquet")
+    snaps = pd.read_parquet(tagged(P / "snapshots_1h.parquet"))
     ev = pd.read_parquet(P / "events.parquet")[["event_id", "season", "name"]]
     snaps = snaps.merge(ev, on="event_id")
     snaps = snaps[snaps.season.between(first, last)]
@@ -141,7 +142,7 @@ def main(first: int, last: int) -> None:
     d["b0"] = b0_probs(d, BETA, C0)
     keep = ["event_id", "season", "time", "player_id", "alive", "won", "to_par", "holes",
             "holes_left", "pre", "b0", "b1", "sim"]
-    d[keep].to_parquet(P / f"sim_{TAG}_probs_{first}_{last}.parquet", index=False)
+    d[keep].to_parquet(tagged(P / f"sim_{TAG}_probs_{first}_{last}.parquet"), index=False)
     print(f"lambda={LAMBDA} var={VAR_SCALE} wave_sd={WAVE_SD} delta_k={DELTA_K}")
     for (lo, hi) in [(first, min(last, 2023)), (max(first, 2024), 2026)]:
         x = d[d.season.between(lo, hi)]

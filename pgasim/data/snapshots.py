@@ -1,35 +1,103 @@
 """Causal tournament state at a given time, from ESPN rounds + holes.
 
 ESPN history has tee times but no per-hole timestamps, so each hole's completion time is
-*estimated*: tee time + holes played x minutes per hole, where pace depends on group size
-(threesomes ~16.7 min/hole, i.e. ~5 h a round; twosomes ~14 min/hole, ~4 h 15). This is an
-assumption to validate against live recordings (docs/PROJECT_BRIEF.md section 6). Weather
-suspensions are not visible in this data either: a suspended round is treated as if played
-straight through, which is a known source of look-ahead around delays.
+*estimated* (`hole_times`): tee time + holes played x PACE[g] + LAG[g], g = the tee group's size
+(2 or 3). PACE is the fit-half median pace and LAG the 80th percentile of the extra time to the
+finish (including ESPN / Kalshi posting), both fitted on Kalshi group-market close times by
+scripts.fit_pace (registration T1), so the estimate errs late. Where Kalshi close times show a
+round ran later than that (weather delays, suspended rounds), `pgasim.data.timing.retime` delays
+the holes further (delay-only). Rounds without Kalshi anchors (everything before March 2026)
+keep the pace estimate, so a suspension there is still treated as if played straight through
+(KNOWN_ISSUES #5).
 """
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-MIN_PER_HOLE = {1: 14.0, 2: 14.0, 3: 16.7, 4: 17.5}   # by group size
-DEFAULT_MIN_PER_HOLE = 16.7
+from pgasim.data import timing
+
+# minutes; fitted by scripts.fit_pace on events starting before 2026-07-01 (registration T1)
+PACE = {2: 14.22, 3: 17.50}       # median minutes per hole by group size
+LAG = {2: 10.0, 3: 33.0}          # q80 of (finish - tee - 18 PACE): added once per round
+# sensitivity (T1, not the primary estimate): median pace + a 3-minute posting lag
+MEDIAN_LAG = {2: 3.0, 3: 3.0}
+TIMING_MODES = ("primary", "median3")
 
 
-def hole_times(rounds: pd.DataFrame, holes: pd.DataFrame) -> pd.DataFrame:
-    """holes + estimated completion time of each hole (UTC) and the group size."""
+def timing_tag() -> str:
+    """Filename suffix of the hole-timing settings in the environment: "" for the primary estimate
+    with anchors (the default), else "_median3" (PGASIM_TIMING=median3) and / or "_noanchors"
+    (PGASIM_TIMING_ANCHORS=0). Every table derived from `hole_times` is written and read under it,
+    so a T1 sensitivity run writes a parallel file set instead of overwriting the primary one."""
+    mode = os.environ.get("PGASIM_TIMING", "primary")
+    if mode not in TIMING_MODES:
+        raise ValueError(f"timing mode {mode!r} not in {TIMING_MODES}")
+    anchors = os.environ.get("PGASIM_TIMING_ANCHORS", "1") != "0"
+    return ("" if mode == "primary" else f"_{mode}") + ("" if anchors else "_noanchors")
+
+
+def tagged(path) -> Path:
+    """`path` with timing_tag() inserted before its suffix (a directory: appended to its name)."""
+    path = Path(path)
+    return path.with_name(path.stem + timing_tag() + path.suffix)
+
+
+def pace_group(r: pd.DataFrame) -> pd.Series:
+    """Group size used for pace, per row of rounds (event_id, round, tee_time, start_hole).
+
+    A "group" of more than 4 at one tee time and starting hole means several courses share tee
+    times (multi-course events): use the event-round's modal size among groups of at most 4
+    (3 if none). Singles count as twosomes and foursomes as threesomes (clipped to 2..3)."""
+    size = r.groupby(["event_id", "round", "tee_time", "start_hole"], dropna=False).player_id.transform("size")
+    g = size.where(size <= 4)
+    modal = g.groupby([r.event_id, r["round"]]).transform(
+        lambda s: s.mode().iloc[0] if s.notna().any() else 3.0)
+    return g.fillna(modal).fillna(3.0).clip(2, 3).astype(int)
+
+
+def hole_times(rounds: pd.DataFrame, holes: pd.DataFrame, mode: str | None = None,
+               anchors: bool | None = None) -> pd.DataFrame:
+    """holes + estimated completion time of each hole (UTC), the tee group size and pace group.
+
+    mode: "primary" (PACE + LAG, the default) or "median3" (PACE + 3 min, the T1 sensitivity
+    bound in the other direction); default from the environment variable PGASIM_TIMING.
+    anchors: apply the delay-only corrections of pgasim.data.timing (default on; the environment
+    variable PGASIM_TIMING_ANCHORS=0 turns them off).
+    """
+    mode = mode or os.environ.get("PGASIM_TIMING", "primary")
+    if mode not in TIMING_MODES:
+        raise ValueError(f"timing mode {mode!r} not in {TIMING_MODES}")
+    if anchors is None:
+        anchors = os.environ.get("PGASIM_TIMING_ANCHORS", "1") != "0"
+    lag = LAG if mode == "primary" else MEDIAN_LAG
     r = rounds[rounds.tee_time.notna() & (rounds.is_playoff != True)].copy()  # noqa: E712
-    r["group"] = r.groupby(["event_id", "round", "tee_time", "start_hole"]).player_id.transform("size")
-    r["min_per_hole"] = r.group.map(MIN_PER_HOLE).fillna(DEFAULT_MIN_PER_HOLE)
-    h = holes.merge(r[["event_id", "player_id", "round", "tee_time", "min_per_hole", "group"]],
+    r["group"] = r.groupby(["event_id", "round", "tee_time", "start_hole"], dropna=False).player_id.transform("size")
+    r["g"] = pace_group(r)
+    h = holes.merge(r[["event_id", "player_id", "round", "tee_time", "group", "g"]],
                     on=["event_id", "player_id", "round"], how="inner")
-    h["done_time"] = h.tee_time + pd.to_timedelta(h["order"] * h.min_per_hole, unit="min")
+    h["done_time"] = h.tee_time + pd.to_timedelta(h["order"] * h.g.map(PACE) + h.g.map(lag), unit="min")
     # holes are played in (round, order) sequence: completion times must not go backwards (a few
-    # weather-disrupted events have inconsistent tee times, e.g. two rounds on one day)
-    h = h.sort_values(["player_id", "round", "order"])
-    h["done_time"] = h.groupby("player_id").done_time.cummax()
+    # weather-disrupted events have inconsistent tee times, e.g. two rounds on one day). Per
+    # (event, player): the running max must never carry over from one event to another.
+    h = _monotone(h)
+    if anchors and len(h):
+        for eid, idx in h.groupby("event_id").groups.items():
+            grp, rl = timing.load_anchors(eid)
+            obs = timing.observed(eid)
+            if len(grp) or len(rl) or len(obs):
+                h.loc[idx, "done_time"] = timing.retime(h.loc[idx], grp, rl, obs)
+        h = _monotone(h)
+    return h
+
+
+def _monotone(h: pd.DataFrame) -> pd.DataFrame:
+    h = h.sort_values(["event_id", "player_id", "round", "order"])
+    h["done_time"] = h.groupby(["event_id", "player_id"]).done_time.cummax()
     return h
 
 

@@ -164,7 +164,7 @@ ul.alerts .txt { font-size: 13px; }
       <div class="books" id="books"></div>
     </section>
     <section class="card">
-      <h2>2026 replay <small>round leaders, compounding</small></h2>
+      <h2>Season replay <small>one account · exploratory</small></h2>
       <div class="season" id="season"></div>
       <div class="note" id="season-note"></div>
     </section>
@@ -447,23 +447,52 @@ function renderBooks(f) {
 }
 
 function renderSeason() {
-  const rounds = [];
-  for (const e of S.index) for (const k of ["R1", "R2", "R3"]) if (e.settled?.[k]) rounds.push({ e, k, R: e.settled[k].R });
-  if (!rounds.length) { $("season").innerHTML = `<div class="empty">No replayed events yet.</div>`; return; }
-  let bank = 1000; const pts = [bank];
-  for (const r of rounds) { bank *= 1 + r.R; pts.push(bank); }
-  const W = 360, H = 120, L = 34, T = 8, B = 16;
-  const lo = Math.min(...pts) * 0.95, hi = Math.max(...pts) * 1.05;
-  const x = i => L + (W - L - 6) * i / (pts.length - 1), y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
-  const poly = pts.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
-  const area = `${L},${y(lo)} ${poly} ${x(pts.length - 1)},${y(lo)}`;
-  const ticks = [lo, 1000, hi].filter((v, i, a) => a.indexOf(v) === i).map(v => `<text x="${L - 4}" y="${y(v) + 4}" font-size="10" text-anchor="end" fill="${css("--muted")}">${Math.round(v / 100) / 10}k</text>`).join("");
-  $("season").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Paper bankroll across replayed rounds">
-    <line x1="${L}" x2="${W - 6}" y1="${y(1000)}" y2="${y(1000)}" stroke="${css("--line")}" stroke-dasharray="3 3"/>
-    <polygon points="${area}" fill="${css("--edge-up-bg")}" opacity=".8"/>
-    <polyline points="${poly}" fill="none" stroke="${css("--edge-up")}" stroke-width="2"/>
-    <circle cx="${x(pts.length - 1)}" cy="${y(bank)}" r="3.5" fill="${css("--edge-up")}"/>${ticks}</svg>`;
-  $("season-note").textContent = `${rounds.length} round-leader books across ${S.index.length} replayed events: $1,000 → ${money(bank)}, compounding only after each round settles. Replays include the half of 2026 the blend was fitted on, so this overstates what to expect; the out-of-sample result is in the pre-registration file.`;
+  // One paper account across the season (scripts/build_season.py -> playback/season.json):
+  // concurrent events share the money, P&L lands when Kalshi settles each round. Per-event
+  // replays start from their own $1,000 and are never chained here.
+  const d = S.season, el = $("season"), note = $("season-note");
+  const acc = d?.account, rows = acc?.rows || [];
+  if (!rows.length) {
+    el.innerHTML = `<div class="empty">No season replay yet. Run <code>python -m scripts.build_season</code>.</div>`;
+    note.textContent = ""; return;
+  }
+  const sm = acc.summary, start = d.start_bank || 1000;
+  const pts = acc.bank.filter(p => p[0]).map(p => [new Date(p[0]).getTime(), p[1]]);
+  const split = new Date(d.split + "T00:00:00Z").getTime();
+  const t0 = Math.min(pts[0][0], ...d.events.map(e => new Date(e.start + "T00:00:00Z").getTime()));
+  const t1 = Math.max(pts[pts.length - 1][0], t0 + 864e5);
+  const vals = [start, ...pts.map(p => p[1])];
+  const W = 360, H = 130, L = 34, R = 6, T = 14, B = 18;
+  const lo = Math.min(...vals) * 0.95, hi = Math.max(...vals) * 1.05;
+  const x = t => L + (W - L - R) * (t - t0) / (t1 - t0), y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  // step path: the bank moves only when a round settles
+  let path = `M${x(t0).toFixed(1)},${y(start).toFixed(1)}`, prev = start;
+  for (const [t, v] of pts) { path += ` H${x(t).toFixed(1)} V${y(v).toFixed(1)}`; prev = v; }
+  const xs = Math.min(Math.max(x(split), L), W - R);
+  const muted = css("--muted"), line = css("--line");
+  const shade = xs < W - R ? `<rect x="${xs}" y="${T}" width="${W - R - xs}" height="${H - T - B}" fill="${css("--edge-dn-bg")}" opacity=".55"/>` : "";
+  const lbl = (tx, anchor, s) => `<text x="${tx}" y="${T - 4}" font-size="9" text-anchor="${anchor}" fill="${muted}">${s}</text>`;
+  const ticks = [lo, start, hi].filter((v, i, a) => a.indexOf(v) === i)
+    .map(v => `<text x="${L - 4}" y="${y(v) + 3}" font-size="9" text-anchor="end" fill="${muted}">${(v / 1000).toFixed(2)}k</text>`).join("");
+  const mon = t => new Date(t).toLocaleDateString("en-US", {month: "short", timeZone: "UTC"});
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Paper account across the ${d.season} season, by settlement time; test half shaded">
+    ${shade}${xs > L ? lbl(L + 2, "start", "fit half") : ""}${xs < W - R ? lbl(xs + 2, "start", "test half") : ""}
+    <line x1="${L}" x2="${W - R}" y1="${y(start)}" y2="${y(start)}" stroke="${line}" stroke-dasharray="3 3"/>
+    <path d="${path}" fill="none" stroke="${css("--edge-up")}" stroke-width="1.8"/>
+    <circle cx="${x(pts[pts.length - 1][0])}" cy="${y(prev)}" r="3" fill="${css("--edge-up")}"/>${ticks}
+    <text x="${L}" y="${H - 4}" font-size="9" fill="${muted}">${mon(t0)}</text>
+    <text x="${W - R}" y="${H - 4}" font-size="9" text-anchor="end" fill="${muted}">${mon(t1)}</text></svg>`;
+  const mx = v => v == null ? "–" : v.toFixed(2) + "×";
+  const pp = v => v == null ? "–" : (v >= 0 ? "+" : "") + (v * 100).toFixed(2) + "%";
+  const fx = d.fixed?.summary;
+  const db = sm.drop_best || {};
+  const reg = (d.verdict || []).filter(v => v.id === "H2" || v.id === "H2c").map(v => `${esc(v.id)}: ${esc(v.result)}`).join(" · ");
+  note.innerHTML = `<b>${esc(d.label || "Exploratory replay, not a test")}.</b>
+    One $${start.toLocaleString("en-US")} account, ${sm.rounds} round books in ${sm.events} events, concurrent events on the same money, at most ${Math.round((d.max_deployed || 0.5) * 100)} % deployed across all open books: ${money(start)} → ${money(acc.bank_final)} (${mx(sm.multiple)}).
+    Fit half ${mx(sm.fit_multiple)} (${sm.fit_rounds} rounds), test half ${mx(sm.test_multiple)} (${sm.test_rounds}); 95 % CI ${mx(sm.multiple_ci?.[0])} – ${mx(sm.multiple_ci?.[1])} (events resampled).
+    Without the best 1 / 3 / 10 rounds: ${mx(db["1"])} / ${mx(db["3"])} / ${mx(db["10"])}.
+    G ${pp(sm.G)} per round${fx ? `; on a fixed $1,000 per round (the backtests' unit) ${pp(fx.G)}, CI ${pp(fx.G_ci?.[0])} – ${pp(fx.G_ci?.[1])}` : ""}.
+    The blend was fitted on the fit half and the test half has been used in later analyses, so neither half is out of sample.${reg ? ` Registered result — ${reg}.` : ""}`;
 }
 
 // ---------- controls ----------
@@ -499,8 +528,9 @@ $("file").addEventListener("change", async e => {
 (async () => {
   const live = await tryLive(true);
   if (live) pollLive();
+  try { S.season = await getJSON("playback/season.json"); } catch (e) { S.season = null; }
   try { S.index = await getJSON("playback/index.json"); }
-  catch (e) { if (!live) { $("ev-sub").textContent = "No playback data found next to this page."; return; } }
+  catch (e) { renderSeason(); if (!live) { $("ev-sub").textContent = "No playback data found next to this page."; return; } }
   const opts = S.index.slice().reverse().map(e => `<option value="${esc(e.id)}">${esc(e.start)} · ${esc(e.name)}</option>`);
   if (live) opts.unshift(`<option value="live">Live · ${esc(S.liveName)}</option>`);
   $("ev-select").innerHTML = opts.join("");

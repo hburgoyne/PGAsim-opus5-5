@@ -6,8 +6,15 @@ DECIDE_EVERY), for the round being played, edge >= 1c after fees,
 0.25 multi-outcome Kelly, at most 50 % of the bankroll deployed, limit orders at the current quote
 that fill only if the market trades through them afterwards (feed.fillable), Kalshi taker fees,
 exits when the edge flips. The bankroll compounds only when a round settles: each round's book
-is sized off the bankroll after the previous round paid out. Winner markets get a separate
-shadow book with the H3 rules (that test failed; it is shown for information only).
+is sized off the bankroll after the previous round paid out. A round book settles when Kalshi
+settled that round's markets, at Kalshi's settlement values (feed.round_settlement); only when
+the feed has no Kalshi settlement does the engine settle from ESPN scores (_round_payouts).
+Winner markets get a separate shadow book with the H3 rules (that test failed; it is shown for
+information only).
+
+Account mode (season replay, scripts/build_season.py; opt-in, default off): several engines share
+one Account. Round books are sized off the account's bankroll, and MAX_DEPLOYED caps the cost of
+every unsettled round book of every event plus pending buy orders, not one book at a time.
 """
 from __future__ import annotations
 
@@ -20,7 +27,7 @@ import pandas as pd
 
 from pgasim.http import REPO
 from pgasim.markets.audit import power_devig
-from pgasim.markets.backtest import EDGE, KELLY, MAX_DEPLOYED, Book, fee_pc, kelly_targets
+from pgasim.markets.backtest import EDGE, KELLY, MAX_DEPLOYED, Book, contracts, fee_pc, kelly_targets, side_pnl
 from pgasim.models.holes import SLOPE
 from pgasim.models.roundsim import PRIOR_PAR, RoundState, simulate_leader
 from pgasim.models.sim import Snapshot, cut_rule, simulate
@@ -39,6 +46,10 @@ ORDER_TTL = pd.Timedelta(minutes=60)
 # noise each minute and churned fees (amendment in docs/PREREGISTRATION.md, H2b).
 DECIDE_EVERY = pd.Timedelta(hours=1)
 RL_OPEN, RL_CLOSE = pd.Timedelta(hours=1), pd.Timedelta(hours=11)
+# A feed whose Kalshi settlement can still arrive (live recordings: `kalshi_pending`) settles a
+# round from ESPN scores only this long after ESPN first showed the round complete. 2026: Kalshi
+# settled all 117 round-leader rounds within 6.7 h of the T1-estimated round end (scripts.check_timing).
+SETTLE_WAIT = pd.Timedelta(hours=12)
 
 
 @dataclass
@@ -51,6 +62,38 @@ class Order:
     n: int
     price: float
     label: str
+
+
+class Account:
+    """One bankroll shared by the round-leader books of several engines (season replay).
+
+    bank changes only when a book settles. open_cost: cost of every unsettled round book of every
+    registered engine (incl. fees) plus the notional of their pending buy orders (incl. the
+    per-contract fee estimate). The winner shadow books are not part of the account."""
+
+    def __init__(self, bank: float = 1000.0):
+        self.bank = float(bank)
+        self.engines: list = []
+
+    def open_books(self):
+        for e in self.engines:
+            for k, b in e.s.books.items():
+                if k != "W" and k not in e.s.settled:
+                    yield b
+
+    def pending(self) -> float:
+        return sum(o.n * (o.price + fee_pc(o.price)) for e in self.engines for o in e.s.orders
+                   if o.book != "W" and o.action == "buy")
+
+    def open_cost(self, pending: bool = True) -> float:
+        return sum(b.cost for b in self.open_books()) + (self.pending() if pending else 0.0)
+
+    def room(self) -> float:
+        return MAX_DEPLOYED * self.bank - self.open_cost()
+
+
+def _buys(book: Book) -> int:
+    return sum(1 for r in book.ledger if r[3] == "buy")
 
 
 @dataclass
@@ -66,9 +109,10 @@ class EngineState:
 
 class Engine:
     def __init__(self, feed, ratings: pd.DataFrame, n_sims: int = 1500, bankroll: float = 1000.0,
-                 seed: int = 0, sides: str = "both"):
+                 seed: int = 0, sides: str = "both", account: Account | None = None):
         """ratings: player_id -> pre (strokes gained per round), pre_w (effective rounds).
-        sides: 'both' (H2 rules) or 'yes' / 'no' to buy one side only (H4 replay, PREREGISTRATION)."""
+        sides: 'both' (H2 rules) or 'yes' / 'no' to buy one side only (H4 replay, PREREGISTRATION).
+        account: shared Account (season replay); None = this engine's own bankroll (default)."""
         self.feed = feed
         self.ev = feed.event
         self.rat = ratings
@@ -77,12 +121,20 @@ class Engine:
         self.n_sims = n_sims
         self.sides = sides
         self.rng = np.random.default_rng(seed)
-        self.s = EngineState(bankroll=bankroll, winner_bankroll=bankroll)
+        self.account = account
+        if account is not None:
+            account.engines.append(self)
+            bankroll_rl = account.bank
+        else:
+            bankroll_rl = bankroll
+        self.s = EngineState(bankroll=bankroll_rl, winner_bankroll=bankroll)
+        self.t = None                      # time of the frame being processed
         self.prev_t = None
         self.markets: dict = {}            # ticker -> (player_id, round) for every market seen
         self.last_decision: dict = {}      # book -> time of its last decision
         self.n_holes = 0
         self.last_play = None              # last frame at which a hole was completed
+        self.espn_done: dict = {}          # round -> first frame at which ESPN showed it complete
 
     # ------------------------------------------------------------------ state
     def player_state(self, f) -> pd.DataFrame:
@@ -183,29 +235,68 @@ class Engine:
     # ------------------------------------------------------------------ market
     @staticmethod
     def market_probs(q: pd.DataFrame, alive: pd.Series) -> pd.Series:
-        """Power de-vig of usable mids over alive players (placeholder quotes dropped)."""
+        """Power de-vig of usable mids over alive players. Same quote rule as
+        pgasim.markets.audit.quote_grid: no ask (>= $1 or missing) with a bid >= 50c counts as
+        mid (bid + 1) / 2 (a near-certain leader nobody offers); no ask with a lower bid, no bid,
+        and placeholders (no bid, ask above 5c) are dropped."""
         q = q[q.player_id.map(alive).fillna(False).astype(bool)]
-        ok = (q.ask < 1) & ~((q.bid <= 0) & (q.ask > 0.05)) & q.bid.notna() & q.ask.notna()
-        q = q[ok]
+        noask = q.ask.isna() | (q.ask >= 1)
+        fav = noask & (q.bid >= 0.5)
+        ask = q.ask.mask(fav, 1.0)
+        ok = ~(noask & ~fav) & ~((q.bid <= 0) & (ask > 0.05)) & q.bid.notna()
+        q, ask = q[ok], ask[ok]
         if len(q) < 5:
             return pd.Series(dtype=float)
-        mid = ((q.bid + q.ask) / 2).to_numpy()
+        mid = ((q.bid + ask) / 2).to_numpy()
         return pd.Series(power_devig(mid), index=q.player_id.to_numpy())
 
     @staticmethod
     def blend(mkt: pd.Series, model: pd.Series, w: float, alive: pd.Series) -> pd.Series:
+        """market^(1-w) x model^w over the quoted players, scaled to 1 - U, where U is the model
+        probability of alive players without a usable quote (H2c: their mass is kept, not spread
+        over the quoted players; kelly_targets treats 1 - sum as "none of these")."""
         idx = mkt.index
         b = np.exp((1 - w) * np.log(np.maximum(mkt.to_numpy(), 1e-9)) +
                    w * np.log(np.maximum(model.reindex(idx).fillna(1e-6).to_numpy(), 1e-9)))
         b = pd.Series(b, index=idx)
-        return b / b.sum()
+        out = model[[i for i in model.index if bool(alive.get(i, False)) and i not in idx]]
+        u = float(np.clip(np.nansum(out.to_numpy(float)), 0.0, 1.0))
+        return b / b.sum() * (1 - u)
 
     # ------------------------------------------------------------------ trading
+    def _bank(self, key: str) -> float:
+        """Bankroll that sizes book `key` now: the account's in account mode, else the book's own."""
+        if key != "W" and self.account is not None:
+            return self.account.bank
+        return self._book(key).bankroll
+
     def _book(self, key: str) -> Book:
         if key not in self.s.books:
-            bank = self.s.winner_bankroll if key == "W" else self.s.bankroll
+            if key == "W":
+                bank = self.s.winner_bankroll
+            else:
+                bank = self.account.bank if self.account is not None else self.s.bankroll
             self.s.books[key] = Book(bank)
         return self.s.books[key]
+
+    def _open_round_cost(self, pending: bool = True) -> float:
+        """Cost of this engine's unsettled round books, plus (pending=True) the notional of their
+        pending buy orders incl. the per-contract fee estimate (the per-event MAX_DEPLOYED base)."""
+        c = sum(b.cost for k, b in self.s.books.items() if k != "W" and k not in self.s.settled)
+        if pending:
+            c += sum(o.n * (o.price + fee_pc(o.price)) for o in self.s.orders
+                     if o.book != "W" and o.action == "buy")
+        return c
+
+    def _room(self, key: str, bank: float, book: Book) -> float:
+        """Cash book `key` may still deploy under MAX_DEPLOYED: the winner book on its own; round
+        books over all open round books of all events (account mode) or of this event, plus
+        their pending buy orders."""
+        if key == "W":
+            return MAX_DEPLOYED * bank - book.cost
+        if self.account is not None:
+            return self.account.room()
+        return MAX_DEPLOYED * self.s.bankroll - self._open_round_cost()
 
     def _due(self, key: str, t) -> bool:
         last = self.last_decision.get(key)
@@ -237,8 +328,9 @@ class Engine:
             if book.no.get(m, 0) > 0 and ask[i] < 1 and (1 - pv[i]) < (1 - ask[i]) - fee_pc(1 - ask[i]) - EDGE \
                     and (m, "no", "sell") not in pending:
                 self._order(t, key, m, "no", "sell", book.no[m], 1 - ask[i], f"SELL {nm} NO {label} at {(1-ask[i])*100:.1f}c")
-        bank = book.bankroll
-        kcash, room = KELLY * bank - book.cost, MAX_DEPLOYED * bank - book.cost
+        bank = self._bank(key)
+        kcash = KELLY * bank - book.cost
+        room = self._room(key, bank, book)
         if kcash <= 0 or room <= 0:
             return
         hy = np.array([book.yes.get(m, 0) for m in mk], float)
@@ -248,7 +340,7 @@ class Engine:
         sc = min(1.0, room / cost) if cost > 0 else 0.0
         for i, m in enumerate(mk):
             nm = names.get(q.player_id.iloc[i], m)
-            ny, nn = int(dy[i] * sc), int(dn[i] * sc)
+            ny, nn = contracts(dy[i] * sc), contracts(dn[i] * sc)
             if ny > 0 and (m, "yes", "buy") not in pending:
                 self._order(t, key, m, "yes", "buy", ny, ask[i],
                             f"BUY {nm} YES {label} at <= {ask[i]*100:.1f}c x {ny} (model {pv[i]*100:.1f}%)")
@@ -277,6 +369,29 @@ class Engine:
             else:
                 keep.append(o)
         self.s.orders = keep
+        self._check_exposure()
+
+    def _check_exposure(self):
+        """MAX_DEPLOYED holds over all open round books of this event (default) or of the account
+        (account mode), and for the winner shadow book on its own; slack of 1 cent per buy fill
+        for Kalshi's per-order fee rounding."""
+        tol = 1e-6
+        if self.account is not None:
+            acc = self.account
+            n = sum(_buys(b) for b in acc.open_books())
+            cost = acc.open_cost(pending=False)
+            assert cost <= MAX_DEPLOYED * acc.bank + 0.01 * n + tol, \
+                f"account exposure {cost:.2f} > {MAX_DEPLOYED} x {acc.bank:.2f}"
+        else:
+            n = sum(_buys(b) for k, b in self.s.books.items() if k != "W" and k not in self.s.settled)
+            cost = self._open_round_cost(pending=False)
+            assert cost <= MAX_DEPLOYED * self.s.bankroll + 0.01 * n + tol, \
+                f"round books exposure {cost:.2f} > {MAX_DEPLOYED} x {self.s.bankroll:.2f}"
+        for k, b in self.s.books.items():
+            if k in self.s.settled or k != "W":
+                continue
+            assert b.cost <= MAX_DEPLOYED * b.bankroll + 0.01 * _buys(b) + tol, \
+                f"book {k} exposure {b.cost:.2f} > {MAX_DEPLOYED} x {b.bankroll:.2f}"
 
     def _mark(self, o, status):
         for a in reversed(self.s.alerts):
@@ -284,24 +399,37 @@ class Engine:
                 a["status"] = status
                 break
 
-    def _settle(self, key: str, payouts: dict):
+    def _settle(self, key: str, payouts: dict, source: str = "espn"):
+        """Pay out book `key` (payouts: market -> value of one YES contract). R = P&L / the book's
+        starting bankroll; in account mode also R_acc = P&L / the account bankroll just before
+        this P&L is added (so the account multiple is the product of 1 + R_acc)."""
         book = self.s.books.get(key)
         if book is None or key in self.s.settled:
             return
+        self._check_exposure()
         self.s.orders = [o for o in self.s.orders if o.book != key]
         start = book.bankroll
         book.settle(payouts)
         total = start + sum(r[-1] for r in book.ledger)
         assert abs(total - book.cash) < 1e-6, "ledger does not reconcile"
         pnl = book.cash - start
+        side = side_pnl(book.ledger)         # a netted YES + NO pair: half to each side
+        extra = {}
         if key == "W":
             self.s.winner_bankroll += pnl
             after = self.s.winner_bankroll
+        elif self.account is not None:
+            extra["R_acc"] = pnl / self.account.bank if self.account.bank else 0.0
+            self.account.bank += pnl
+            self.s.bankroll = after = self.account.bank
         else:
             self.s.bankroll += pnl
             after = self.s.bankroll
         self.s.settled[key] = dict(pnl=round(pnl, 2), R=pnl / start, bankroll_after=round(after, 2),
-                                   fills=sum(1 for r in book.ledger if r[3] in ("buy", "sell")))
+                                   fills=sum(1 for r in book.ledger if r[3] in ("buy", "sell")),
+                                   t=None if self.t is None else str(self.t), source=source,
+                                   start=round(start, 2), yes_pnl=round(side["yes"], 4),
+                                   no_pnl=round(side["no"], 4), pnl_exact=pnl, **extra)
 
     def _round_payouts(self, f, r: int) -> dict | None:
         """Dead-heat payouts for round-r leader markets once every alive player finished it."""
@@ -321,7 +449,7 @@ class Engine:
 
     # ------------------------------------------------------------------ step
     def step(self, f) -> dict:
-        t = f.time
+        t = self.t = f.time
         for m, pid, rr in zip(f.quotes.ticker, f.quotes.player_id, f.quotes["round"]):
             self.markets[m] = (pid, rr)
         if self.prev_t is not None:
@@ -333,13 +461,26 @@ class Engine:
         names = dict(zip(p.player_id, p.name))
         win = self.winner_probs(p)
         target = self.target_round(p, f)
-        # settle finished rounds
+        # settle finished rounds: when Kalshi settled them, at Kalshi's values; from ESPN scores
+        # only if the feed has no Kalshi settlement for the round, and for a feed whose Kalshi
+        # settlement may still arrive (live) only SETTLE_WAIT after ESPN showed the round complete
         for r in (1, 2, 3):
             key = f"R{r}"
             if key in self.s.books and key not in self.s.settled:
+                ks = self.feed.round_settlement(r, t) if hasattr(self.feed, "round_settlement") else None
+                if ks is not None:
+                    ts, pay = ks
+                    if ts <= t:
+                        self._settle(key, pay, "kalshi")
+                    continue
                 pay = self._round_payouts(f, r)
-                if pay is not None:
+                if pay is None:
+                    continue
+                first = self.espn_done.setdefault(r, t)
+                if not getattr(self.feed, "kalshi_pending", False):
                     self._settle(key, pay)
+                elif t - first >= SETTLE_WAIT:
+                    self._settle(key, pay, "espn-timeout")
         out_rl = None
         if target is not None:
             rl = self.round_leader_probs(p, f, target)
@@ -366,7 +507,7 @@ class Engine:
             res = self.feed.results()
             winner_mk = [m for m, (pid, rr) in self.markets.items() if pd.isna(rr)]   # round None / NaN
             if any(res.get(m, 0.0) > 0 for m in winner_mk):
-                self._settle("W", {m: res.get(m, 0.0) for m in winner_mk})
+                self._settle("W", {m: res.get(m, 0.0) for m in winner_mk}, "kalshi")
         self.prev_t = t
         return self.render(f, p, win, mw, bw, target, out_rl)
 

@@ -5,6 +5,10 @@ Outputs (data/processed/*.parquet):
   results  one row per (event, player): final status, position, total, earnings
   rounds   one row per (event, player, round): strokes, tee time (UTC), starting hole, holes played
   holes    one row per (event, player, round, hole): strokes and par, in the order played
+
+ESPN marks very high hole scores "OTHER" with no to-par value, so their par is not in the hole
+record; `recover_par` fills it from other players' par on the same hole or from the round's
+to-par (KNOWN_ISSUES #28).
 """
 from __future__ import annotations
 
@@ -50,6 +54,44 @@ def _main_competition(e: dict) -> dict | None:
     return best if n_best >= 10 else None
 
 
+MODE_SHARE = 0.9       # recover_par: share of players' par marks that must agree on a hole
+MIN_OVER_PAR = 3       # an "OTHER" hole is a big number: recovered strokes - par must be >= 3
+
+
+def recover_par(holes: pd.DataFrame, round_scores: pd.DataFrame) -> pd.DataFrame:
+    """Fill par of holes ESPN marked "OTHER" (strokes known, no to-par value).
+
+    For each such hole: (1) the modal par of the same (event, round, hole) over the players whose
+    marks have a par, if at least MODE_SHARE of them agree; else (2) the round's strokes minus the
+    round's to-par minus the par of the player's other holes in that round, if that is 3, 4 or 5
+    and every other hole has a par; else it stays NaN. A recovered par is kept only if strokes -
+    par >= MIN_OVER_PAR (ESPN uses "OTHER" for big numbers; anything else signals bad data).
+    round_scores: event_id, player_id, round, rval (round strokes), rtopar (round to-par).
+    """
+    need = holes.par.isna() & holes.strokes.notna()
+    if not need.any():
+        return holes
+    holes = holes.copy()
+    known = holes[holes.par.notna()]
+    key = ["event_id", "round", "hole"]
+    vc = known.groupby(key).par.value_counts()
+    tot = vc.groupby(level=[0, 1, 2]).sum()
+    top = vc.groupby(level=[0, 1, 2]).head(1).reset_index(level=3)
+    top["share"] = top["count"] / tot.reindex(top.index).to_numpy()
+    mode = top.loc[top.share >= MODE_SHARE, "par"]
+    na = holes[need]
+    p_mode = pd.Series(mode.reindex(pd.MultiIndex.from_frame(na[key])).to_numpy(), index=na.index)
+    pr = ["event_id", "player_id", "round"]
+    agg = holes.groupby(pr).agg(n=("hole", "size"), npar=("par", "count"), known_par=("par", "sum"))
+    x = na[pr].join(agg, on=pr).merge(round_scores, on=pr, how="left").set_index(na.index)
+    p_round = (x.rval - x.rtopar - x.known_par).where((x.npar == x.n - 1) & x.rtopar.notna())
+    p_round = p_round.where(p_round.isin([3, 4, 5]))
+    par = p_mode.fillna(p_round)
+    par = par.where(na.strokes.astype(float) - par >= MIN_OVER_PAR)
+    holes.loc[na.index, "par"] = par
+    return holes
+
+
 def _calendar_index(root: str = "espn") -> dict[str, dict]:
     idx = {}
     for f in sorted(glob.glob(str(RAW / root / "calendar" / "*.json.gz"))):
@@ -62,7 +104,7 @@ def _calendar_index(root: str = "espn") -> dict[str, dict]:
 def build(league: str = "pga") -> dict[str, pd.DataFrame]:
     root = "espn" if league == "pga" else f"espn_{league}"
     cal = _calendar_index(root)
-    ev_rows, res_rows, rnd_rows, hole_rows = [], [], [], []
+    ev_rows, res_rows, rnd_rows, hole_rows, rs_rows = [], [], [], [], []
     for eid, c in cal.items():
         lb = read_cache(RAW / root / "leaderboard" / f"{eid}.json.gz")
         sb = read_cache(RAW / root / "holes" / f"{eid}.json.gz")
@@ -116,6 +158,8 @@ def build(league: str = "pga") -> dict[str, pd.DataFrame]:
         for p in (sbc or {}).get("competitors", []):
             pid = str(p.get("id") or (p.get("athlete") or {}).get("id"))
             for r in p.get("linescores", []):
+                rs_rows.append(dict(event_id=eid, player_id=pid, round=r.get("period"),
+                                    rval=r.get("value"), rtopar=_to_par(r.get("displayValue"))))
                 for k, h in enumerate(r.get("linescores", [])):
                     # scoreType is this hole's score relative to par ("-1", "E", "+2")
                     rel = _to_par((h.get("scoreType") or {}).get("displayValue"))
@@ -133,6 +177,12 @@ def build(league: str = "pga") -> dict[str, pd.DataFrame]:
     # ESPN sometimes adds empty placeholder periods (302, 402, 501, ...): drop them
     rounds = rounds[rounds["round"].between(1, 10)]
     holes = holes[holes["round"].between(1, 10)]
+    rs = pd.DataFrame(rs_rows, columns=["event_id", "player_id", "round", "rval", "rtopar"])
+    rs = rs.drop_duplicates(["event_id", "player_id", "round"])
+    missing = int((holes.par.isna() & holes.strokes.notna()).sum())
+    holes = recover_par(holes, rs)
+    left = int((holes.par.isna() & holes.strokes.notna()).sum())
+    print(f"{league} par recovered for {missing - left:,} of {missing:,} holes without a to-par mark")
     for df in (events,):
         for col in ("start", "end"):
             df[col] = pd.to_datetime(df[col], utc=True)

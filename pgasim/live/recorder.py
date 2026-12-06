@@ -7,12 +7,17 @@ Layout: data/live/<espn event id>/<kind>/<UTC stamp>.json.gz with kind in
   kalshi       {event_ticker: [markets with top of book and sizes]} for every open PGA Tour
                winner / round-leader / top-N / make-cut event of the tournament, every poll
   orderbook    {ticker: order book} for the markets priced 2-98c (top 25 by price), every 5th poll
+
+A Kalshi event stays on the poll list after it leaves Kalshi's "open" list until one recording
+shows a result for every market (so round and winner settlements are recorded); once the ESPN
+event is over, its unsettled Kalshi events are still polled, into that event's folder, for up
+to CARRY_HOURS.
 """
 from __future__ import annotations
 
 import re
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from pgasim.http import REPO, Client, write_cache
 from pgasim.markets.kalshi import BASE
@@ -24,7 +29,9 @@ SERIES = {"KXPGATOUR": "winner", "KXPGAR1LEAD": "r1_lead", "KXPGAR2LEAD": "r2_le
           "KXPGAR3LEAD": "r3_lead", "KXPGATOP5": "top5", "KXPGATOP10": "top10",
           "KXPGATOP20": "top20", "KXPGAMAKECUT": "make_cut"}
 KEEP = ("ticker", "yes_sub_title", "yes_bid_dollars", "yes_ask_dollars", "yes_bid_size_fp",
-        "yes_ask_size_fp", "last_price_dollars", "volume_fp", "open_interest_fp", "status", "result")
+        "yes_ask_size_fp", "last_price_dollars", "volume_fp", "open_interest_fp", "status", "result",
+        "settlement_value_dollars")
+CARRY_HOURS = 72          # keep polling a finished event's unsettled Kalshi events this long
 _STOP = {"the", "championship", "open", "classic", "invitational", "tournament", "presented",
          "by", "of", "in", "at", "winner", "champion", "pga", "tour", "and", "round", "leader",
          "lead", "top", "finisher", "make", "cut", "to", "golf"}
@@ -45,7 +52,10 @@ class Recorder:
         self.web = Client(WEB, per_second=2)
         self.kalshi = Client(BASE, per_second=3)
         self.n = 0
-        self.events: dict[str, str] = {}     # kalshi event ticker -> kind
+        self.events: dict[str, str] = {}     # kalshi event ticker -> kind (current ESPN event)
+        self.eid: str | None = None          # current ESPN event id
+        self.done: set[str] = set()          # kalshi events with a result for every market
+        self.carry: dict[str, tuple[str, str, datetime]] = {}   # ticker -> (ESPN id, kind, until)
 
     def current_event(self) -> dict | None:
         """The event in progress, else the next scheduled one (main field first as listed)."""
@@ -68,11 +78,52 @@ class Recorder:
                     out[e["event_ticker"]] = kind
         return out
 
+    def _markets(self, events: dict[str, str]) -> dict:
+        """{event ticker: dict(kind, markets)} for `events`; marks the fully settled ones done."""
+        mk = {}
+        for et, kind in events.items():
+            d = self.kalshi.get("markets", {"event_ticker": et, "limit": 1000}) or {}
+            ms = [{k: m.get(k) for k in KEEP} for m in d.get("markets", [])]
+            mk[et] = dict(kind=kind, markets=ms)
+            if ms and all(m.get("result") in ("yes", "no") for m in ms):
+                self.done.add(et)
+        return mk
+
+    def _poll_carry(self) -> None:
+        """Kalshi events of finished ESPN events with an unsettled one, into their own folders. All
+        events of the tournament stay in each recording (LiveFeed.results reads the latest one)
+        until every one is settled or CARRY_HOURS have passed."""
+        now = datetime.now(timezone.utc)
+        by_eid: dict[str, dict[str, str]] = {}
+        for et, (eid, kind, until) in self.carry.items():
+            if until > now:
+                by_eid.setdefault(eid, {})[et] = kind
+        by_eid = {e: evs for e, evs in by_eid.items() if any(et not in self.done for et in evs)}
+        self.carry = {et: v for et, v in self.carry.items() if v[0] in by_eid}
+        for eid, evs in by_eid.items():
+            mk = self._markets(evs)
+            if mk:
+                write_cache(LIVE / eid / "kalshi" / f"{stamp()}.json.gz", mk)
+
     def poll_once(self) -> str | None:
         ev = self.current_event()
+        eid = None if ev is None else str(ev["id"])
+        if self.eid is not None and eid != self.eid:
+            # the ESPN event is over: keep its unsettled Kalshi events on a separate list
+            if any(et not in self.done for et in self.events):
+                until = datetime.now(timezone.utc) + timedelta(hours=CARRY_HOURS)
+                for et, kind in self.events.items():
+                    self.carry[et] = (self.eid, kind, until)
+            self.events = {}
+        self.eid = eid
+        back = {et: v[1] for et, v in self.carry.items() if v[0] == eid}   # the event is back
+        if back:
+            self.events = {**self.events, **back}
+            self.carry = {et: v for et, v in self.carry.items() if v[0] != eid}
+        if self.carry:
+            self._poll_carry()
         if ev is None:
             return None
-        eid = str(ev["id"])
         root = LIVE / eid
         write_cache(root / "scoreboard" / f"{stamp()}.json.gz", ev)
         if self.n % 5 == 0:
@@ -80,11 +131,11 @@ class Recorder:
             if lb:
                 write_cache(root / "leaderboard" / f"{stamp()}.json.gz", lb)
         if self.n % 30 == 0 or not self.events:
-            self.events = self.find_kalshi(ev["name"])
-        mk = {}
-        for et, kind in self.events.items():
-            d = self.kalshi.get("markets", {"event_ticker": et, "limit": 1000}) or {}
-            mk[et] = dict(kind=kind, markets=[{k: m.get(k) for k in KEEP} for m in d.get("markets", [])])
+            # merge: an event that left Kalshi's open list stays (until the ESPN event is over), so
+            # its results are recorded; every recording keeps all of the tournament's events
+            found = self.find_kalshi(ev["name"])
+            self.events = {**self.events, **{et: k for et, k in found.items() if et not in self.carry}}
+        mk = self._markets(self.events)
         if mk:
             write_cache(root / "kalshi" / f"{stamp()}.json.gz", mk)
         if self.n % 5 == 0 and mk:

@@ -10,6 +10,7 @@ A Frame holds everything the engine may know at `time` and nothing later:
 """
 from __future__ import annotations
 
+import math
 import re
 from datetime import datetime
 import unicodedata
@@ -20,6 +21,7 @@ import pandas as pd
 
 from pgasim.data.snapshots import EventData, alive_at, hole_times
 from pgasim.http import REPO
+from pgasim.markets.backtest import MIN_VOLUME, fillable
 
 P = REPO / "data" / "processed"
 KIND_ROUND = {"winner": None, "r1_lead": 1, "r2_lead": 2, "r3_lead": 3}
@@ -54,9 +56,8 @@ class Frame:
 
 class HistoricalFeed:
     """Replays a past event hourly: ESPN holes with estimated completion times, tee times,
-    causal alive status, and Kalshi hourly candle closes. Orders fill by the backtest's rule."""
-
-    FILL_SHARE = 0.25
+    causal alive status, and Kalshi hourly candle closes of markets with > MIN_VOLUME contracts
+    traded so far. Orders fill by the backtest's rule (pgasim.markets.backtest.fillable)."""
 
     def __init__(self, event_id: str, kinds=("winner", "r1_lead", "r2_lead", "r3_lead")):
         ev = pd.read_parquet(P / "events.parquet").set_index("event_id").loc[event_id]
@@ -84,18 +85,32 @@ class HistoricalFeed:
         kev = pd.read_parquet(P / "kalshi_events.parquet")
         ev = pd.read_parquet(P / "events.parquet")
         wm = match_events(kev[kev.kind == "winner"], kmk[kmk.kind == "winner"], ev)
-        code = wm.loc[wm.espn_id == self.event.event_id, "event_ticker"]
-        self.code = code.iloc[0].split("-")[1] if len(code) else None
+        wm = wm[wm.espn_id == self.event.event_id]
+        # one winner event per ESPN event (match_events keeps the best); if several ever match,
+        # prefer a code that has round-leader markets
+        code = wm.event_ticker.str.split("-").str[1]
+        rl_codes = set(kmk[kmk.kind.isin(["r1_lead", "r2_lead", "r3_lead"])].event_ticker.str.split("-").str[1])
+        order = sorted(range(len(wm)), key=lambda i: code.iloc[i] not in rl_codes)
+        self.winner_event = wm.event_ticker.iloc[order[0]] if len(wm) else None
+        self.code = code.iloc[order[0]] if len(wm) else None
         rows = []
+        self._settlements = {}
         if self.code:
             from pgasim.names import match
             for kind in kinds:
-                mk = kmk[(kmk.kind == kind) & (kmk.event_ticker.str.split("-").str[1] == self.code)]
+                if kind == "winner":   # by event ticker: codes like "25" are shared by several series
+                    mk = kmk[(kmk.kind == kind) & (kmk.event_ticker == self.winner_event)]
+                else:
+                    mk = kmk[(kmk.kind == kind) & (kmk.event_ticker.str.split("-").str[1] == self.code)]
                 if mk.empty:
                     continue
                 m = match(self.res, mk)
                 j = mk[mk.ticker.isin(m)].assign(player_id=lambda d: d.ticker.map(m))
                 rows.append(j[["ticker", "player_id", "series", "result"]].assign(kind=kind, round=KIND_ROUND[kind]))
+                if KIND_ROUND[kind] is not None:
+                    st = _kalshi_settlement(mk)
+                    if st is not None:
+                        self._settlements[KIND_ROUND[kind]] = st
         self.markets = pd.concat(rows) if rows else pd.DataFrame(
             columns=["ticker", "player_id", "series", "result", "kind", "round"])
         tick = self.markets.ticker.tolist()
@@ -108,12 +123,27 @@ class HistoricalFeed:
                                                  "bid_high", "volume"])
 
     def times(self, freq="1h") -> list[pd.Timestamp]:
+        """Hourly frames around play, plus the first hour mark at or after each Kalshi round-leader
+        settlement (so a round book settles when Kalshi settled it); runs to max(last hole, last
+        round-leader settlement) + 1 h."""
         a = self.ed.holes.tee_time.min() - pd.Timedelta(hours=2)
-        b = self.ed.holes.done_time.max() + pd.Timedelta(hours=1)
+        settle = [ts for ts, _ in self._settlements.values()]
+        b = max([self.ed.holes.done_time.max()] + settle) + pd.Timedelta(hours=1)
         ts = pd.date_range(a.ceil(freq), b, freq=freq)
         dt = self.ed.holes.done_time.sort_values()
         lo, hi = dt.searchsorted(ts - pd.Timedelta(hours=3)), dt.searchsorted(ts + pd.Timedelta(hours=1))
-        return [t for t, x, y in zip(ts, lo, hi) if y > x]       # around play only
+        out = {t for t, x, y in zip(ts, lo, hi) if y > x}       # around play only
+        out |= {x.ceil(freq) for x in settle if a <= x.ceil(freq) <= b}
+        return sorted(out)
+
+    def round_settlement(self, r: int, t: pd.Timestamp | None = None):
+        """(time, payouts) of Kalshi's round-r leader settlement: the last settlement_ts of the
+        round's markets and each market's settlement value (dead heats included); None if Kalshi
+        has no complete settlement for the round (the engine then settles from ESPN scores).
+        `t` is ignored: this is the complete historical record, the engine settles only once the
+        returned time is <= the frame time, and since this feed has no pending Kalshi settlement
+        (kalshi_pending False) a t bound would make it settle from ESPN before Kalshi did."""
+        return self._settlements.get(r)
 
     def frame(self, t: pd.Timestamp) -> Frame:
         h = self.ed.holes[self.ed.holes.done_time <= t]
@@ -122,7 +152,9 @@ class HistoricalFeed:
         rd = self.rounds[self.rounds["round"].isin(known)]
         alive = alive_at(self.ed, t)
         players = self.res[["player_id", "name"]].assign(alive=self.res.player_id.map(alive).fillna(False).astype(bool))
-        q = self.candles[self.candles.time <= t].groupby("ticker").last()
+        c = self._candles_cv()
+        q = c[c.time <= t].groupby("ticker").last()
+        q = q[q.cumvol > MIN_VOLUME]       # H2c: a market counts once > 100 contracts traded by t
         quotes = self.markets.merge(q[["bid_close", "ask_close"]], left_on="ticker", right_index=True)
         quotes = quotes.rename(columns={"bid_close": "bid", "ask_close": "ask"})
         quotes["bid_size"], quotes["ask_size"] = np.nan, np.nan
@@ -130,18 +162,22 @@ class HistoricalFeed:
         return Frame(t, self.event, h[["player_id", "round", "order", "hole", "strokes", "par", "done_time"]],
                      rd, players, quotes.reset_index(drop=True), final)
 
+    def _candles_cv(self) -> pd.DataFrame:
+        """Candles with cumulative volume per market through each candle (computed once)."""
+        if getattr(self, "_cv", None) is None:
+            c = self.candles.sort_values(["ticker", "time"])
+            vol = pd.to_numeric(c["volume"], errors="coerce").fillna(0) if "volume" in c else \
+                pd.Series(0.0, index=c.index)
+            self._cv = c.assign(cumvol=vol.groupby(c["ticker"]).cumsum()).sort_values("time", kind="stable")
+            self._by_ticker = {m: g.reset_index(drop=True) for m, g in self._cv.groupby("ticker")}
+        return self._cv
+
     def fillable(self, ticker: str, side: str, action: str, price: float, t0, t1) -> int:
-        """Contracts that could have filled between t0 and t1 at `price` (next-hour candle rule)."""
-        c = self.candles[(self.candles.ticker == ticker) & (self.candles.time > t0) &
-                         (self.candles.time <= t0 + pd.Timedelta(hours=1)) & (self.candles.time <= t1)]
-        if c.empty:
-            return 0
-        r = c.iloc[0]
-        if side == "yes":
-            ok = (r.ask_low <= price) if action == "buy" else (r.bid_high >= price)
-        else:
-            ok = (r.bid_high >= 1 - price) if action == "buy" else (r.ask_low <= 1 - price)
-        return int(np.floor(self.FILL_SHARE * float(r.volume or 0))) if ok else 0
+        """Contracts that could have filled between t0 and t1 at `price`: the H2c candle rule shared
+        with the backtests (pgasim.markets.backtest.fillable: a trade at or through the limit in the
+        first candle after t0, at most FILL_SHARE of min(last hour's, fill hour's volume))."""
+        self._candles_cv()
+        return fillable(side, action, price, self._by_ticker.get(ticker), t0, t1)
 
     def results(self) -> dict:
         """Settlement payout per YES contract for every market."""
@@ -163,6 +199,18 @@ class HistoricalFeed:
         return out
 
 
+def _kalshi_settlement(mk: pd.DataFrame):
+    """(last settlement time, {ticker: YES value}) for one event's markets, or None if any market
+    lacks a settlement time or value (Kalshi's settlement_value, else 1 / 0 from its result)."""
+    if mk.empty or "settlement_ts" not in mk or mk.settlement_ts.isna().any():
+        return None
+    val = mk["settlement_value"] if "settlement_value" in mk else pd.Series(np.nan, index=mk.index)
+    val = val.fillna(mk.result.map({"yes": 1.0, "no": 0.0}))
+    if val.isna().any():
+        return None
+    return pd.Timestamp(mk.settlement_ts.max()), dict(zip(mk.ticker, val.astype(float)))
+
+
 class LiveFeed:
     """Frames from the recordings of data/live/<event id>/ (pgasim.live.recorder).
 
@@ -170,14 +218,20 @@ class LiveFeed:
     timing is observed, not estimated. Orders fill if a later recording within 60 min shows the
     market trading at or through the limit, up to the size displayed there.
     """
+    # Kalshi's round settlement may appear in a later recording: the engine settles from ESPN
+    # scores only after SETTLE_WAIT (pgasim.live.engine)
+    kalshi_pending = True
 
     def __init__(self, event_dir):
         from pathlib import Path
         self.dir = Path(event_dir)
         self._seen: dict = {}            # (player, round, order) -> (first seen time, strokes, hole)
         self._parsed: set = set()
+        self._par: dict = {}             # hole -> par, from to-par marks seen so far
         self.event = None
         self._quotes_cache: dict = {}
+        self._settle_seen: set = set()   # kalshi recordings scanned for round-leader results
+        self._round_settled: dict = {}   # round -> (first recording with all results, payouts)
 
     @staticmethod
     def _stamp(path) -> pd.Timestamp:
@@ -187,11 +241,22 @@ class LiveFeed:
         fs = sorted((self.dir / kind).glob("*.json.gz"))
         return [f for f in fs if t is None or self._stamp(f) <= t]
 
-    def times(self, every=pd.Timedelta(minutes=5)) -> list[pd.Timestamp]:
+    def times(self, every=pd.Timedelta(minutes=5), carry_every=pd.Timedelta(hours=1)) -> list[pd.Timestamp]:
+        """Frame times: scoreboard recordings thinned to `every`, then the Kalshi recordings made
+        after the last scoreboard (the recorder keeps polling unsettled Kalshi events of a finished
+        event, CARRY_HOURS) thinned to `carry_every`, so a settlement recorded then still reaches
+        the engine (at most `carry_every` after it was recorded)."""
         ts = [self._stamp(f) for f in self._files("scoreboard")]
         out = []
         for t in ts:
             if not out or t - out[-1] >= every:
+                out.append(t)
+        last = ts[-1] if ts else None
+        carry = [self._stamp(f) for f in self._files("kalshi")]
+        carry = [t for t in carry if last is None or t > last]
+        # the last Kalshi recording is always kept (a settlement may first appear in it)
+        for i, t in enumerate(carry):
+            if not out or t - out[-1] >= carry_every or i == len(carry) - 1:
                 out.append(t)
         return out
 
@@ -204,16 +269,29 @@ class LiveFeed:
             self._parsed.add(f)
             ts = self._stamp(f)
             comp = _main_competition(read_cache(f)) or {}
+            # par per hole from any player's to-par mark: ESPN marks big numbers (e.g. an 11 on a
+            # par 5 at the 2026 Hero) "OTHER" instead of a to-par value, so derive those from par
+            for pl in comp.get("competitors", []):
+                for r in pl.get("linescores", []):
+                    for h in r.get("linescores", []):
+                        rel = _to_par((h.get("scoreType") or {}).get("displayValue"))
+                        if h.get("value") is not None and rel is not None and h.get("period"):
+                            self._par[int(h["period"])] = int(h["value"]) - rel
             for pl in comp.get("competitors", []):
                 pid = str(pl.get("id") or (pl.get("athlete") or {}).get("id"))
                 for r in pl.get("linescores", []):
                     for k, h in enumerate(r.get("linescores", [])):
                         rel = _to_par((h.get("scoreType") or {}).get("displayValue"))
+                        if rel is None and h.get("value") is not None and int(h.get("period") or 0) in self._par:
+                            rel = int(h["value"]) - self._par[int(h["period"])]
                         if h.get("value") is None or rel is None:
                             continue
                         key = (pid, int(r.get("period", 0)), k + 1)
+                        val = (int(h["value"]), int(h.get("period", 0)), int(h["value"]) - rel)
                         if key not in self._seen:
-                            self._seen[key] = (ts, int(h["value"]), int(h.get("period", 0)), int(h["value"]) - rel)
+                            self._seen[key] = (ts, *val)
+                        elif self._seen[key][1:] != val:     # ESPN corrected the score: keep the time
+                            self._seen[key] = (self._seen[key][0], *val)
 
     def frame(self, t=None) -> Frame:
         from pgasim.data.build import _main_competition
@@ -290,6 +368,41 @@ class LiveFeed:
                                  bid_size=float(m.get("yes_bid_size_fp") or 0),
                                  ask_size=float(m.get("yes_ask_size_fp") or 0)))
         return pd.DataFrame(rows)
+
+    def round_settlement(self, r: int, t: pd.Timestamp | None = None):
+        """(time, payouts) from the first recording in which every market of the round-r leader
+        event has a result (Kalshi's settlement value if recorded; else YES 1 / 0, dead heats
+        1/N rounded down to the cent); None if no such recording yet (the engine then settles
+        from ESPN scores once SETTLE_WAIT has passed since ESPN showed the round complete). Only
+        recordings stamped at or before `t` are read (replay sees what the live run saw at t; t
+        must not decrease between calls); each recording is read once."""
+        from pgasim.http import read_cache
+        if r in self._round_settled:
+            return self._round_settled[r]
+        for f in self._files("kalshi", t):
+            if f in self._settle_seen:
+                continue
+            self._settle_seen.add(f)
+            for v in (read_cache(f) or {}).values():
+                rr = KIND_ROUND.get(v.get("kind"))
+                ms = v.get("markets") or []
+                if rr is None or rr in self._round_settled or not ms:
+                    continue
+                if not all(m.get("result") in ("yes", "no") for m in ms):
+                    continue
+                n_yes = sum(m["result"] == "yes" for m in ms)
+                pay = {}
+                for m in ms:
+                    sv = m.get("settlement_value_dollars")
+                    if sv not in (None, ""):
+                        pay[m["ticker"]] = float(sv)
+                    else:
+                        pay[m["ticker"]] = math.floor(100 / max(1, n_yes) + 1e-9) / 100 \
+                            if m["result"] == "yes" else 0.0
+                self._round_settled[rr] = (self._stamp(f), pay)
+            if r in self._round_settled:
+                break
+        return self._round_settled.get(r)
 
     def fillable(self, ticker, side, action, price, t0, t1) -> int:
         from pgasim.http import read_cache

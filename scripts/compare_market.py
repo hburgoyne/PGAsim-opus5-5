@@ -5,6 +5,8 @@ Protocol (fixed): blend = market^(1-w) x sim^w renormalised, w fitted on 2025 ev
 fitted on 2025. CIs are bootstrap over events.
 
 usage: python -m scripts.compare_market <sim tag>      (e.g. v1, v2)
+2026 is also scored without the snapshot hours inside T1 suspect rounds (exclusion sensitivity,
+`pgasim.data.timing.suspect_mask`).
 """
 from __future__ import annotations
 
@@ -14,6 +16,7 @@ import numpy as np
 import pandas as pd
 from scipy.optimize import minimize_scalar
 
+from pgasim.data.snapshots import tagged
 from pgasim.http import REPO
 from pgasim.models.baselines import winner_log_loss
 
@@ -28,12 +31,12 @@ def _boot(diff: pd.Series, n: int = 5000) -> tuple[float, float]:
 
 
 def main(tag: str) -> None:
-    f = next(f for f in (P / f"sim_{tag}_probs_2016_2026.parquet",
-                         P / f"sim_{tag}_probs_2025_2026.parquet") if f.exists())
+    f = next(f for f in (tagged(P / f"sim_{tag}_probs_2016_2026.parquet"),
+                         tagged(P / f"sim_{tag}_probs_2025_2026.parquet")) if f.exists())
     sim = pd.read_parquet(f)
-    mk = pd.read_parquet(P / "market_panel_1h.parquet")[
+    mk = pd.read_parquet(tagged(P / "market_panel_1h.parquet"))[
         ["event_ticker", "event_id", "time", "player_id", "mkt"]]
-    ok = pd.read_parquet(P / "audit_market_vs_b0.parquet")
+    ok = pd.read_parquet(tagged(P / "audit_market_vs_b0.parquet"))
     mk = mk[mk.event_ticker.isin(ok[ok.winner_quoted > 0.9].event_ticker)]
     d = sim.merge(mk, on=["event_id", "time", "player_id"]).reset_index(drop=True)
     d["mseason"] = 2000 + d.event_ticker.str.extract(r"(\d{2})$")[0].astype(int)
@@ -51,13 +54,15 @@ def main(tag: str) -> None:
     k = minimize_scalar(lambda k: winner_log_loss(tr, sharp(tr, k)).mean(), bounds=(0.7, 1.6),
                         method="bounded").x
     print(f"sim {tag}: blend weight w = {w:.3f}, sharpening k = {k:.3f} (both fitted on 2025)")
-    for season, x in [(2025, tr), (2026, te)]:
+    from pgasim.data.timing import suspect_mask, suspect_table
+    te_x = te[~suspect_mask(te.event_id, te.time, suspect_table())]
+    for season, x in [(2025, tr), (2026, te), ("2026, suspect rounds excluded", te_x)]:
         r = {"b0": winner_log_loss(x, x.b0.to_numpy()), "sim": winner_log_loss(x, x.sim.to_numpy()),
              "market": winner_log_loss(x, x.mkt.to_numpy()), "sharpened": winner_log_loss(x, sharp(x, k)),
              "blend": winner_log_loss(x, blend(x, w))}
         line = " ".join(f"{m}={v.mean():.3f}" for m, v in r.items())
         print(f"{season}: events={len(r['b0'])} {line}")
-        if season == 2026:
+        if season != 2025:
             for ref in ("market", "sharpened"):
                 diff = r[ref] - r["blend"]
                 lo, hi = _boot(diff)

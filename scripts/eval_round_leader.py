@@ -14,6 +14,7 @@ import sys
 import numpy as np
 import pandas as pd
 
+from pgasim.data.snapshots import hole_times, tagged
 from pgasim.http import REPO
 from pgasim.models.roundsim import PRIOR_PAR, RoundState, simulate_leader
 from pgasim.models.sim import mu_field
@@ -30,7 +31,7 @@ def main(first: int, last: int, hourly: bool) -> None:
     T = pickle.load(open(P / "hole_tables.pkl", "rb"))
     ev = pd.read_parquet(P / "events.parquet")
     ev = ev[ev.season.between(first, last)]
-    snaps = pd.read_parquet(P / "snapshots_1h.parquet")
+    snaps = pd.read_parquet(tagged(P / "snapshots_1h.parquet"))
     snaps = snaps[snaps.event_id.isin(ev.event_id)]
     rounds = pd.read_parquet(P / "rounds.parquet")
     holes = pd.read_parquet(P / "holes.parquet")
@@ -50,6 +51,9 @@ def main(first: int, last: int, hourly: bool) -> None:
         wt = wave_table(rd)
         start = rd.set_index(["player_id", "round"]).start_hole
         first_tee = wt.groupby("round").tee_time.min()
+        # estimated completion time of each hole: the same estimate as the snapshots
+        ht = hole_times(rd, h)[["player_id", "round", "order", "done_time"]]
+        h = h.merge(ht, on=["player_id", "round", "order"], how="left")
         # actual leader after each round (cumulative to-par over players who completed it)
         h = h.assign(rel=h.strokes - h.par)
         cum = h[h["round"] <= 4].groupby(["player_id", "round"]).agg(rel=("rel", "sum"),
@@ -104,8 +108,7 @@ def main(first: int, last: int, hourly: bool) -> None:
                     wave[:, r - 1] = ww.reindex(pid).fillna(-1).astype(int).to_numpy()
                 # conditions per (round, wave, par): field's completed holes before t, shrunk to
                 # the event so far (itself shrunk to the tour average by par)
-                hd = h.merge(rd[["player_id", "round", "tee_time"]], on=["player_id", "round"])
-                hd = hd[hd.tee_time + pd.to_timedelta(hd["order"] * 16.7, unit="min") <= t]
+                hd = h[h.done_time <= t]
                 sk = pd.Series(skill, index=pid)
                 hd = hd.assign(adj=hd.rel + hd.player_id.map(sk).fillna(0) *
                                hd.par.map({3: 0.0419, 4: 0.0564, 5: 0.0713}))
@@ -133,7 +136,7 @@ def main(first: int, last: int, hourly: bool) -> None:
         print(eid, flush=True)
     d = pd.concat(out, ignore_index=True)
     tag = f"{first}_{last}" + ("_hourly" if hourly else "")
-    d.to_parquet(P / f"round_leader_{tag}.parquet", index=False)
+    d.to_parquet(tagged(P / f"round_leader_{tag}.parquet"), index=False)
     q = d[d.pre_round]
     ll = q.assign(l=-q.y * np.log(np.maximum(q.p, 1e-4))).groupby(["event_id", "target"]).l.sum()
     uni = q[q.alive].groupby(["event_id", "target"]).size().map(np.log)

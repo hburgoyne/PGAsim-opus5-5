@@ -12,33 +12,57 @@ P = REPO / "data" / "processed"
 
 _STOP = {"the", "championship", "open", "classic", "invitational", "tournament", "presented",
          "by", "of", "in", "at", "winner", "champion", "pga", "tour", "2025", "2026", "2027", "and"}
+# weak tokens: only filler words dropped, so "the open" / "pga championship" still carry signal
+_WEAK = {"the", "presented", "by", "of", "in", "at", "winner", "champion", "and",
+         "2024", "2025", "2026", "2027"}
+# Kalshi winner events that are never an ESPN PGA Tour stroke-play event of the same week
+_NOT_EVENT = re.compile(r"qualif|playoff|skins|\bliv\b|asian", re.I)
 
 
 def _tokens(s: str) -> set[str]:
     return {w for w in re.findall(r"[a-z0-9]+", str(s).lower()) if w not in _STOP}
 
 
+def _weak(s: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z0-9]+", str(s).lower()) if w not in _WEAK}
+
+
 def match_events(kev: pd.DataFrame, kmk: pd.DataFrame, espn_events: pd.DataFrame) -> pd.DataFrame:
-    """Map Kalshi events to ESPN event ids using settlement date and name overlap."""
+    """Map Kalshi events to ESPN event ids using settlement date and names (KNOWN_ISSUES #4).
+
+    Candidates: ESPN events ending between 4 days before and 2 days after the Kalshi event's last
+    settlement. Kalshi events whose title marks a qualifier, playoff, skins game, LIV or Asian Tour
+    event are skipped. Score = strong-token overlap (_tokens: generic golf words dropped) plus the
+    Jaccard similarity of weak tokens (_weak: only filler dropped) as a tie-break in [0, 1]; an
+    event is rejected only when both are 0. One Kalshi event per ESPN event: the best score."""
+    cols = ["event_ticker", "espn_id", "espn_name", "name_overlap", "score"]
     settle = kmk.groupby("event_ticker").settlement_ts.max()
     rows = []
     for _, e in kev.iterrows():
         t = settle.get(e.event_ticker)
         if t is None or pd.isna(t):
             continue
+        title = f"{e.sub_title} {e.title}"
+        if _NOT_EVENT.search(title):
+            continue
         cand = espn_events[(espn_events.end >= t - pd.Timedelta(days=4)) &
                            (espn_events.end <= t + pd.Timedelta(days=2))]
         if cand.empty:
             continue
-        name = f"{e.sub_title} {e.title} {e.competition}"
-        tok = _tokens(name)
-        score = cand.name.map(lambda n: len(tok & _tokens(n)))
-        best = cand.loc[score.idxmax()]
-        if score.max() == 0 and len(cand) > 1:
+        tok, wk = _tokens(f"{title} {e.competition}"), _weak(title)
+        strong = cand.name.map(lambda n: len(tok & _tokens(n)))
+        jac = cand.name.map(lambda n: len(wk & _weak(n)) / max(1, len(wk | _weak(n))))
+        if strong.max() == 0 and jac.max() == 0:
             continue
+        score = strong + jac
+        best = cand.loc[score.idxmax()]
         rows.append(dict(event_ticker=e.event_ticker, espn_id=best.event_id, espn_name=best["name"],
-                         name_overlap=int(score.max())))
-    return pd.DataFrame(rows)
+                         name_overlap=int(strong.max()), score=float(score.max())))
+    if not rows:
+        return pd.DataFrame(columns=cols)
+    out = pd.DataFrame(rows, columns=cols)
+    keep = out.sort_values("score", ascending=False, kind="stable").drop_duplicates("espn_id").index
+    return out.loc[sorted(keep)].reset_index(drop=True)
 
 
 def round_windows(rounds: pd.DataFrame, event_id: str) -> pd.DataFrame:
@@ -78,8 +102,11 @@ def linear_devig(p: np.ndarray, target: float = 1.0) -> np.ndarray:
 
 def quote_grid(c: pd.DataFrame, event_ticker: str) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Hourly bid and ask for every market of an event, carried forward (Kalshi omits candles for
-    hours in which nothing changed). Quotes that are not usable are set to NaN:
-    no ask (>= $1), or no bid while the ask is above 5c (placeholder listings such as 0/49c).
+    hours in which nothing changed). No ask (>= $1 or missing): with a bid >= 50c the market is a
+    near-certain favourite with nobody offering, and the ask is set to $1 so that the mid is
+    (bid + 1) / 2; with a lower bid the quote is unusable. Unusable quotes are set to NaN: those,
+    no bid, and no bid while the ask is above 5c (placeholder listings such as 0/49c).
+    Same rule as Engine.market_probs (pgasim/live/engine.py).
     """
     x = c[c.event_ticker == event_ticker]
     if x.empty:
@@ -89,5 +116,8 @@ def quote_grid(c: pd.DataFrame, event_ticker: str) -> tuple[pd.DataFrame, pd.Dat
     idx = pd.date_range(bid.index.min(), bid.index.max(), freq="h")
     bid = bid.reindex(idx).ffill()
     ask = ask.reindex(idx).ffill()
-    bad = (ask >= 1) | ((bid <= 0) & (ask > 0.05)) | bid.isna() | ask.isna()
+    noask = ask.isna() | (ask >= 1)
+    fav = noask & (bid >= 0.5)
+    ask = ask.mask(fav, 1.0)
+    bad = (noask & ~fav) | ((bid <= 0) & (ask > 0.05)) | bid.isna()
     return bid.mask(bad), ask.mask(bad)

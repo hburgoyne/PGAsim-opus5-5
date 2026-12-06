@@ -104,6 +104,8 @@ is close to a lottery before play starts.
 
 ## 3. Results (time-averaged winner log loss, hourly snapshots during play, each event equal)
 
+**Pending the 2026-12-05 full re-run** (T1 hole timing, H2c execution, rebuilt tables; docs/PREREGISTRATION.md): the figures below predate it.
+
 All events with tee times:
 
 | Seasons | Events | B0 leaderboard | B1 pre-tournament only | Simulator |
@@ -147,6 +149,8 @@ Neither check is proof. The clean test is forward: live recordings of ESPN and K
 
 ## 3b. v2 results (all-tour + OWGR ratings, today's conditions)
 
+**Pending the 2026-12-05 full re-run** (T1 hole timing, H2c execution, rebuilt tables; docs/PREREGISTRATION.md): the figures below predate it.
+
 `python -m scripts.eval_sim 2016 2026`, then `python -m scripts.compare_market v2` (blend
 weight and sharpening fitted on 2025, 2026 scored once). Numbers below are from the latest run
 (2026-11-28, after the market panel was regenerated with the completed winner candles; the first
@@ -171,6 +175,8 @@ pre-tournament winner log loss gained only 0.006 nats (round SD 2.61 instead of 
 yet).
 
 ## 3c. Round-leader markets: the first signal that passes the log-loss gate
+
+**Pending the 2026-12-05 full re-run** (T1 hole timing, H2c execution, rebuilt tables; docs/PREREGISTRATION.md): the figures below predate it.
 
 `python -m scripts.eval_round_leader 2026 2026 hourly` then
 `python -m scripts.compare_round_leader`. Hourly snapshots during each round (and 1 h before it),

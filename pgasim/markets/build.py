@@ -2,8 +2,10 @@
 
   kalshi_series   one row per series: kind, fee type, fee multiplier
   kalshi_events   one row per event
-  kalshi_markets  one row per market: player / matchup label, volume, result, open/close times
+  kalshi_markets  one row per market: player / matchup label, volume, result, open/close times,
+                  settlement time and value (YES payout, dead heats included)
   kalshi_candles_<p>m  one row per (market, candle): yes bid/ask/trade OHLC, volume, OI
+                       (candle `time` is the END of its period)
 """
 from __future__ import annotations
 
@@ -44,6 +46,7 @@ def build_meta() -> dict[str, pd.DataFrame]:
                     status=m.get("status"), result=m.get("result"),
                     open_time=m.get("open_time"), close_time=m.get("close_time"),
                     settlement_ts=m.get("settlement_ts"),
+                    settlement_value=_f(m.get("settlement_value_dollars")),
                     volume=_f(m.get("volume_fp")), open_interest=_f(m.get("open_interest_fp")),
                     last_price=_f(m.get("last_price_dollars")),
                     price_structure=m.get("price_level_structure"),
@@ -74,12 +77,16 @@ def build_candles(period: int = 60) -> pd.DataFrame:
             def g(d, k):
                 return _f(d.get(k, d.get(f"{k}_dollars")))
             rows.append((series, ticker, c["end_period_ts"], g(b, "open"), g(b, "close"),
-                         g(b, "high"), g(a, "open"), g(a, "close"), g(a, "low"),
+                         g(b, "high"), g(b, "low"), g(a, "open"), g(a, "close"), g(a, "low"),
+                         g(a, "high"), g(pr, "open"), g(pr, "high"), g(pr, "low"),
                          g(pr, "close"), g(pr, "mean"), g(pr, "previous"),
                          _f(c.get("volume", c.get("volume_fp"))),
                          _f(c.get("open_interest", c.get("open_interest_fp")))))
+    # price_* are traded prices (empty in hours without trades); the fill rule uses price_low /
+    # price_high (pgasim.markets.backtest.fill_ok)
     df = pd.DataFrame(rows, columns=["series", "ticker", "ts", "bid_open", "bid_close", "bid_high",
-                                     "ask_open", "ask_close", "ask_low", "price_close",
+                                     "bid_low", "ask_open", "ask_close", "ask_low", "ask_high",
+                                     "price_open", "price_high", "price_low", "price_close",
                                      "price_mean", "price_previous", "volume", "open_interest"])
     df["time"] = pd.to_datetime(df["ts"], unit="s", utc=True)
     df["event_ticker"] = df["ticker"].str.rsplit("-", n=1).str[0]

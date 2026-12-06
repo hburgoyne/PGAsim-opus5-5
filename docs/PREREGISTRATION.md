@@ -359,3 +359,218 @@ reconciles (cash + settled payouts = final bankroll, to the cent).
 difference YES-only minus two-sided (bootstrap CI over events), to show whether dropping NO is what
 helps; the share of P&L from contracts bought at 3c or less; how many intended orders the recorded
 depth would not have filled.
+
+## H2c / H3c / H4c: execution and universe correction (registered 2026-12-05)
+
+**Why.** An audit of the 2026 replay found that the backtests' execution and trading universe
+favoured the strategy (docs/KNOWN_ISSUES.md #2, #3, #16, #29, #30): the fill test compared the limit
+with the next candle's ask low, which almost always equals the decision quote, so nearly every
+order filled, including stale asks nobody traded at; the volume cap used the hour *after* the
+order; the candle universe was the markets with > 100 contracts traded over their whole life
+(hindsight), and unquoted players' model probability was spread over the quoted ones; a market
+with no ask was dropped even when it was the near-certain leader; YES and NO could be held on the
+same market. This entry is written and committed **before** H2 and H3 / H3b are re-scored with
+it. Registered constants are unchanged (blend weights 0.623 / 0.698, sharpening 1.210 / 1.133,
+`EDGE` 1c, `KELLY` 0.25, `MAX_DEPLOYED` 0.50, `FILL_SHARE` 0.25). The re-score is a correction: it
+can confirm or downgrade the H2 / H3 / H3b verdicts, not turn a failure into a pass.
+
+**Rules re-scored with** (`scripts.backtest_round_leader`, `scripts.backtest_winner`, shared
+code in `pgasim/markets/backtest.py`):
+1. A limit fills only if the next hour's candle (the first starting at or after t, i.e. ending
+   in [t + 1 h, t + 2 h)) traded at or
+   through the limit in YES terms (YES buy / NO sell: lowest traded price <= limit in YES terms;
+   YES sell / NO buy: highest traded price >= it), with volume in that hour, at the limit.
+2. `FILL_SHARE` applies to min(volume of the hour ending at t, volume of the fill hour); 0 if no
+   candle ended in the hour before t.
+3. A market is tradable and de-vigged at t only if more than 100 contracts traded in candles
+   ending at or before t.
+4. The quoted blend (and each placebo signal) is scaled to 1 - U, U = model probability of alive
+   players outside the usable quoted set; Kelly treats 1 - sum as "none of these". The
+   market-only placebos therefore carry model information (U) and are not model-free (2026
+   round-leader panel: mean U 11.7 % fit, 7.5 % test; U > 3 % in 47-48 % of hours). The `guard3`
+   sensitivity (no decision while U > 3 %) is the comparison in which that contamination is at
+   most 3 %; each H2c / H3c result states this next to the placebo rows.
+5. A market with no ask and bid >= 50c is priced at (bid + 1) / 2; with a lower bid it is dropped
+   (its mass counts in U). YES purchases stay impossible while the ask is $1.
+6. YES and NO held on the same market are netted (each pair redeemed for $1 at once).
+
+**Sensitivities** (reported next to the result, not pass criteria; `--sensitivity`): fills only
+strictly through the limit (`strict`); every fill 1c worse than the limit (`slip1`); no decision
+while U > 3 %, the live engine's guard (`guard3`). Each re-score is also reported without the T1
+suspect rounds (`--exclude-suspect`, see T1); if the two disagree on pass / fail, the verdict is
+"inconclusive", not a downgrade.
+
+**Scope.** H2c re-scores H2 (round leaders, fit Jan-Jun / test Jul-Nov 2026), H3c re-scores H3 /
+H3b (winners, fit 2025 / test 2026), on the same panels rebuilt with rule 5 (`scripts.audit_markets`,
+`scripts.compare_round_leader`). The forward tests H2b, H4c (H4 / H4m) and H5 keep fills against
+the recorded book (`LiveFeed.fillable`), not rules 1-2; items 4-6 change shared engine code
+(`Engine.blend`, `Engine.market_probs`, `Book.trade`) and apply to them from this commit, before
+any of them is scored. Note on H5's fill text ("first recorded book after the decision"):
+`LiveFeed.fillable` scans every recording in the 60 min after the order and fills against the
+first one whose top of book is at or through the limit, up to its displayed size. That is the
+code H5 will be scored with; it is documented here rather than changed.
+
+## T1: hole-timing correction (registered 2026-12-05)
+
+**Why.** Every historical score and backtest sees ESPN holes at an *estimated* completion time
+(ESPN history has no hole timestamps; docs/KNOWN_ISSUES.md #5). The audit of the 2026 replay found
+the old estimate (tee time + 14 / 16.7 / 17.5 min per hole by group size, no posting delay) ran
+early and the results are very sensitive to it: shifting every completion time by +10 min took the
+season replay from 15.3x to 4.7x. Weather-suspended rounds, finished the next day while ESPN
+keeps the original tee times, were seen up to a day early. **Origin, stated plainly:** the
+correction below was prototyped on the 2026 replay, whose round-leader P&L (both halves) was seen
+while it was designed (exploratory: 15.30x -> 1.35x with pace + lag, 1.13x with the anchors).
+This entry fixes the rule before the registered tests are re-scored with it; those re-scores are
+labelled robustness checks of H2 / H3 / H3b, not new out-of-sample results, and can only confirm or
+downgrade a verdict.
+
+**Anchors** (`scripts.fit_pace` -> `data/processed/timing_anchors.parquet`). Kalshi 3-ball,
+same-group head-to-head and round-score markets (YES outcomes of "shoot under X.5" only) close a
+few minutes after the group finishes; one anchor per (event, player, round) with 18 holes, the
+earliest close. An anchor is used only if *staggered* (no other tee group's anchor within 5 min,
+because Kalshi closes in batches) and *valid* (not more than 60 min after the round-leader
+close, not more than 2 days after the event's last day). Round-leader markets give one close per
+event-round, an upper bound on the round's end: used to delay, never to fit or sharpen. Kalshi
+codes map to ESPN through the winner market's code (KNOWN_ISSUES #4), else by date + name tokens,
+then field-name match; every mapping must put the closes inside the event's dates and match at
+least half of the names.
+
+**Fit rule (fit half only: events starting before 2026-07-01).** Group size g = players per
+(round, tee time, starting hole); more than 4 (tee times shared across courses) -> the event-round's
+modal size of at most 4; clipped to 2..3. PACE[g] = median of (close - tee) / 18 over staggered
+anchors in clean event-rounds (median residual against a first-pass median pace within 60 min,
+which excludes suspended rounds); LAG[g] = 80th percentile of close - (tee + 18 PACE[g]) over the
+same anchors, in whole minutes. Estimate: done = tee + order x PACE[g] + LAG[g], made monotone per
+(event, player). Fitted values (1,003 anchors, 12 events): **PACE = {2: 14.22, 3: 17.50} min per
+hole, LAG = {2: 10, 3: 33} min**, written into `pgasim/data/snapshots.py`. Check: on the test half,
+8.7 % of 1,810 staggered anchors finish more than 10 min after the estimate (old constants:
+35.6 %); fit half 11.6 % (old: 44.7 %).
+
+**Delays (delay-only, `pgasim/data/timing.py`).** Per event-round with anchors: residual
+e = max(0, (close - 3 min) - estimated finish of that player's round); anchors ordered by estimated
+finish, e carried forward as a running maximum; a hole estimated at t is delayed by the running
+maximum at the first anchor estimated to finish at or after t (after the last anchor, the overall
+maximum); anchors with the same estimated finish (e.g. groups teeing off together from the 1st
+and 10th tees) share their largest residual. If the round-leader close is SUSPEND_H = 2 h or more
+after the round's estimated end (suspended round), the holes estimated after A - 30 min are
+delayed by that residual, A = the latest actual finish (close - 3 min) of an on-time staggered
+anchor of the round (residual < 60 min: play up to A went ahead); with no on-time anchor, every
+hole of the round is delayed (a *suspect* round, `timing.suspect_rounds`). With a smaller positive
+residual, a round with no on-time staggered anchor has every hole delayed by it (lateness builds up
+during the day and nothing shows when); a round with an on-time anchor has the holes of its last
+estimated hour delayed by it. In 2026, 11 event-rounds take such a whole-round delay of 6-97 min
+(4 of them in the round-leader test half; `scripts.check_timing`, which gives every figure in this
+paragraph). Checks (an anchor is late if its actual finish, close - 3 min, is more than 5 min
+after its estimated finish). Leave-all-out, every staggered anchor of a round hidden: in the 24
+anchored rounds with a residual between 0 and 2 h, 3.2 % of their 934 anchors are late
+(last-hour rule: 10.1 %); in rounds with no positive residual, 2.6 % of 1,007. Leave-one-tee-group-out,
+one tee group's anchors hidden and every other anchor kept: 3.0 % of all 2,847 staggered anchors
+are late (fit half 2.5 %, test half 3.3 %; 4.1 % in the 24 rounds above, where the remaining
+on-time anchors keep the last-hour rule).
+The per-player running maximum is then
+re-applied, so a late round pushes the next. No hole is ever moved earlier. Rounds without
+anchors (everything before March 2026) keep the pace estimate. A hook (`timing.observed`) lets
+observed hole times replace the estimate when a source exists; none is wired in.
+
+**Sensitivity** (reported next to each re-score, not a pass criterion): median pace + 3 min
+(`PGASIM_TIMING=median3`), the bound in the other direction; and the primary estimate without
+the anchor delays (`PGASIM_TIMING_ANCHORS=0`). Under either setting every table derived from the
+hole times is written and read with a suffix (`_median3`, `_noanchors`; `snapshots.timing_tag`),
+so a sensitivity run never overwrites the primary outputs. **Exclusion:** every T1, H2c and H3c re-score is
+also reported without the suspect rounds (whole round delayed, the model blind while the market
+saw play; 17 event-rounds in 2026, 2 of them in the round-leader test half;
+`timing.suspect_table`; the 11 whole-round delays under 2 h above are not suspect rounds and stay
+in): round-leader scores and backtests drop those event-rounds
+(`--exclude-suspect`, `scripts.compare_round_leader`), winner scores and backtests drop the
+snapshot hours from the round's first tee time to its round-leader close (`timing.suspect_mask`).
+The round-leader close is the event's own later information, so it is used only to delay or to
+exclude. **Verdict rule:** if the all-rounds and the suspect-excluded results disagree on pass /
+fail, the correction's verdict is "inconclusive", not a downgrade.
+
+**Scope.** `hole_times` feeds `snapshots_1h` (all model scores), `eval_round_leader` (its
+conditions now use the same estimate instead of its own 16.7 min/hole), `HistoricalFeed` and
+therefore `build_playback`. The live path (`LiveFeed`) is unchanged: it times holes by their first
+appearance in the recordings. Model-only results (eval_sim, round-leader log loss) are re-run and
+reported as corrections. The constants above change only by a new registration.
+
+## Amendments before the H2c / T1 re-scores and the forward tests (2026-12-05)
+
+Written and committed before any of H2c, H3c, H4c, T1, H2b, H4 / H4m or H5 is scored with the
+code below. The H2c and T1 entries above are not edited; these notes extend their scope.
+
+**(a) I9 / I12 scope note.** Two implementation fixes land with the re-score code.
+(1) Event mapping (`match_events`, `pgasim/markets/audit.py`; docs/KNOWN_ISSUES.md #4): Kalshi
+events titled as a qualifier, playoff, skins game, LIV or Asian Tour event are skipped, names are
+scored by strong-token overlap with weak-token Jaccard as the tie-break, and only the best Kalshi
+event is kept per ESPN event. Over every season exactly three ESPN events change: the 2026 PGA
+Championship now maps to `PGC26` (it took `USODALP26`, a U.S. Open qualifying playoff, as its
+code), the 2026 Open to `THOC26` and the 2025 Open to `KXTHEOPEN-25` (both were unmatched).
+Consequences: The Open 2026 enters H2's test half (round-leader markets exist; `compare_round_leader`
+already reached the PGA Championship's round markets through its other matched row), and the 2025
+Open enters H3's fit set. (2) Kelly solver (`kelly_targets`, `pgasim/markets/backtest.py`;
+KNOWN_ISSUES #33): the L-BFGS-B solve, whose sizes differed across scipy builds, is replaced by a
+deterministic log-barrier Newton method on the same objective; orders are `int(x + 1e-6)`
+contracts. Sizes move slightly (the new solution is never worse on the objective). Both changes
+are part of the H2c / H3c / H4c re-scores and of the engine used by H2b, H4c and H5; neither
+changes a rule or a registered constant.
+
+**(b) Test-half usage log; the 2026 test half is spent.** After H2 was registered and scored
+(2026-11-28), these analyses looked at results on the round-leader test half (events starting
+2026-07-01 to 2026-11-30) and, for winners, on 2026:
+1. H3 / H3b correction (2026-11-29): registered H3 re-scored on the rebuilt winner panel (2026).
+2. Exploratory YES vs NO split of H2 / H3 (2026-11-29, `scripts.explore_side_split`).
+3. Audit of the 2026 replay (December 2026): `data/playback` and the desk's season chart over
+   both halves, with timing shifts, slippage, volume-cap variants and a weather-suspension flag
+   scored on the season multiple and on H2's test G (KNOWN_ISSUES #5, #16, #31, #32).
+4. T1 prototype: pace, posting lag and anchor delays scored on the replay (both halves) while
+   designed (stated in the T1 entry).
+5. H2c design: the execution and universe fixes prototyped on H2's fit and test halves.
+6. Season prototype: one shared account, settlement at Kalshi time and the I9 mapping scored on
+   the 2026 replay (both halves).
+
+These choices were made with the test half in view, so **the 2026 round-leader test half (and the
+2026 winner test set) is spent**: the H2c, H3c, H4c and T1 re-scores are registered corrections
+that can confirm or downgrade a verdict, never establish an edge. Any new variant is judged only
+on forward recordings (H2b, H4c, H5) or on a new forward test registered before its data exists.
+Every other 2026 figure, including the season replay (`scripts.build_season`,
+`data/playback/season.json`, the desk's season card), is exploratory.
+
+**(c) Settlement at Kalshi's time (engine amendment for H2b, H4c, H5).** `Engine.step` now settles
+a round-leader book when Kalshi settled that round's markets, at Kalshi's settlement values
+(`feed.round_settlement`): `HistoricalFeed` uses the last `settlement_ts` and the
+`settlement_value` of the round's leader markets (`kalshi_markets`); `LiveFeed` uses the first
+recording in which every market of the round's leader event has a result (the recorder now also
+keeps `settlement_value_dollars`; without it YES pays 1, or 1/N rounded down to the cent for N
+tied YES results). The recorder keeps polling a Kalshi event after it leaves Kalshi's open list
+until one recording shows every result, and keeps a finished tournament's events (all of them,
+in its folder) for up to 72 h until all are settled, so the round and winner results are
+recorded. The engine settles from ESPN scores (`Engine._round_payouts`: every alive player through
+18 x r holes) only when the feed has no Kalshi settlement for the round: for a historical feed at
+once (it has one for all 117 2026 rounds), for live recordings only once no Kalshi result has
+appeared 12 h after ESPN first showed the round complete (`SETTLE_WAIT`; source `espn-timeout`;
+2026: Kalshi settled every round within 6.7 h of its T1-estimated end; `scripts.check_timing`). Before, a book could wait for
+an ESPN hole that was never posted while the next round's book traded (KNOWN_ISSUES #31). In the
+per-event engine `MAX_DEPLOYED` applies across all unsettled round books of the event plus their
+pending buy orders, measured on the bankroll after the last settlement (before: per book, so
+R(r+1) could trade while R(r) was unsettled and the two together could exceed 50 %; in 11 of the
+79 2026 R1 / R2 rounds Kalshi settled after the next round-leader book's trading window opened,
+17 of 117 counting R3 against R4's first tee; `scripts.check_timing`); the winner shadow book
+keeps its own cap. A book's `cost` is its net cash outlay: sales subtract proceeds net of their
+fee (before: gross), a redeemed YES/NO pair subtracts its $1; this applies to the backtests
+(H2c / H3c) and to the engine. The per-round metric is unchanged: R = P&L / the book's starting
+bankroll, each round book sized off the bankroll after the previous settlement. The account
+mode of the engine (`Account`, one bankroll and one `MAX_DEPLOYED` cap across concurrent events)
+is used only by the exploratory season replay, not by any registered test. A replay of live
+recordings sees what the live run saw at each frame: `LiveFeed.round_settlement(r, t)` reads only
+recordings stamped at or before the frame time t (before, a Kalshi result recorded later
+suppressed the `espn-timeout` fallback the live run would have taken), and `LiveFeed.times` also
+gives frames, hourly, for the Kalshi recordings made after the last scoreboard (the 72 h carry),
+so a settlement recorded then is processed.
+
+**(d) Side attribution of redeemed pairs.** `pgasim.markets.backtest.side_pnl` is the one
+attribution of a book's P&L to YES and NO: the $1 of each redeemed YES + NO pair (H2c rule 6) goes
+half to each side, so YES + NO = the total. `Engine._settle` already did this;
+`scripts.explore_side_split` left redemptions out of both sides (KNOWN_ISSUES #30) and now uses
+`side_pnl` (new column `pnl_pair`). This changes the descriptive numbers of the 2026-11-29
+exploratory YES vs NO split when it is re-run; that entry is not edited, and its re-run figures are
+reported as a correction below it.

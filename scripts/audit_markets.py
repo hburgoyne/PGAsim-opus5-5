@@ -10,6 +10,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from pgasim.data.snapshots import tagged
 from pgasim.markets.audit import (P, linear_devig, match_events, phase_of, power_devig,
                                   quote_grid, round_windows)
 
@@ -293,7 +294,7 @@ def market_vs_b0(kmk: pd.DataFrame, c: pd.DataFrame, m: pd.DataFrame, res: pd.Da
     """Kalshi winner prices vs B0 on the same hourly ESPN snapshots (time-averaged log loss)."""
     from pgasim.models.baselines import b0_probs, winner_log_loss
     print("## 7. Market vs the naive leaderboard baseline (B0) on the same snapshots\n")
-    snaps = pd.read_parquet(P / "snapshots_1h.parquet")
+    snaps = pd.read_parquet(tagged(P / "snapshots_1h.parquet"))
     snaps = snaps[snaps.event_id.isin(m.espn_id)]
     win = kmk[kmk.kind == "winner"]
     names = res[["event_id", "player_id", "name"]].assign(key=lambda d: _key(d.name))
@@ -347,8 +348,8 @@ def market_vs_b0(kmk: pd.DataFrame, c: pd.DataFrame, m: pd.DataFrame, res: pd.Da
           "market = power-de-vigged mid carried forward. B0 fitted on 2016-2023 only.\n")
     print(md(out.reset_index()))
     print()
-    t.to_parquet(P / "audit_market_vs_b0.parquet", index=False)
-    pd.concat(panel).to_parquet(P / "market_panel_1h.parquet", index=False)
+    t.to_parquet(tagged(P / "audit_market_vs_b0.parquet"), index=False)
+    pd.concat(panel).to_parquet(tagged(P / "market_panel_1h.parquet"), index=False)
 
 
 if __name__ == "__main__":

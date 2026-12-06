@@ -6,6 +6,8 @@ Market = power de-vig of hourly mids. Blend = market^(1-w) x sim^w, w fitted on 
 2026-07-01 and scored on the rest (a split fixed before looking at results).
 
 usage: python -m scripts.compare_round_leader
+Prints the scores twice: all event-rounds, and without the T1 suspect rounds (whole round delayed
+by the suspension rule, `pgasim.data.timing.suspect_table`; exclusion sensitivity).
 """
 from __future__ import annotations
 
@@ -13,6 +15,7 @@ import numpy as np
 import pandas as pd
 from scipy.optimize import minimize_scalar
 
+from pgasim.data.snapshots import tagged
 from pgasim.http import REPO
 from pgasim.markets.audit import match_events, power_devig, quote_grid
 from scripts.audit_markets import _key
@@ -31,7 +34,7 @@ def ce(df: pd.DataFrame, col: str) -> pd.Series:
 
 
 def main() -> None:
-    rl = pd.read_parquet(P / "round_leader_2026_2026_hourly.parquet")
+    rl = pd.read_parquet(tagged(P / "round_leader_2026_2026_hourly.parquet"))
     kmk = pd.read_parquet(P / "kalshi_markets.parquet")
     kev = pd.read_parquet(P / "kalshi_events.parquet")
     ev = pd.read_parquet(P / "events.parquet")
@@ -80,7 +83,7 @@ def main() -> None:
             y["start"] = ev.set_index("event_id").start.get(r.espn_id)
             rows.append(y)
     d = pd.concat(rows, ignore_index=True)
-    d.to_parquet(P / "round_leader_vs_market_2026.parquet", index=False)
+    d.to_parquet(tagged(P / "round_leader_vs_market_2026.parquet"), index=False)
     tr, te = d[d.start < SPLIT], d[d.start >= SPLIT]
 
     def blend(z, w):
@@ -91,7 +94,15 @@ def main() -> None:
                         bounds=(0.5, 2.0), method="bounded").x
     print(f"blend weight on the simulator, fitted on events before {SPLIT.date()}: {w:.3f}; "
           f"market sharpening exponent k = {k:.3f}")
-    for name, z in (("fit (Jan-Jun 2026)", tr), ("test (Jul-Nov 2026)", te)):
+    from pgasim.data.timing import suspect_table
+    sus = suspect_table()
+    bad = set(zip(sus.event_id.astype(str), sus["round"].astype(int)))
+
+    def ok(z):
+        return z[[(str(e), int(t)) not in bad for e, t in zip(z.event_id, z.target)]]
+    halves = [("fit (Jan-Jun 2026)", tr), ("test (Jul-Nov 2026)", te),
+              ("fit, suspect rounds excluded", ok(tr)), ("test, suspect rounds excluded", ok(te))]
+    for name, z in halves:
         z = z.assign(b=blend(z, w), sh=np.maximum(z.mkt, 1e-12) ** k * (z.mkt > 0))
         a, s_, b, sh = ce(z, "mkt"), ce(z, "p"), ce(z, "b"), ce(z, "sh")
         print(f"{name}: event-rounds={len(a)}")

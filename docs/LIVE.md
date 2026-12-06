@@ -71,10 +71,21 @@ books.
 * Round-leader market of the round in play (or about to start): blend = Kalshi de-vigged mid
   and hole simulator (weight 0.623 on the simulator); orders when the blend beats the quote by
   at least 1c after Kalshi's fee; 0.25 multi-outcome Kelly; at most 50 % of the bankroll in
-  open positions; sells when the edge flips.
+  open round positions plus pending buys, across all of the event's unsettled round books;
+  sells when the edge flips.
 * An order is a limit at the current quote. It is marked filled only if a later recording within
   60 minutes shows the market at or through the limit, for at most the size shown there.
-* The bankroll compounds only when a round settles (tied leaders pay 1/N).
+* The bankroll compounds only when a round settles. A round book settles when Kalshi settled the
+  round, at Kalshi's settlement values (tied leaders get 1/N): live, the first recording in which
+  every market of the round-leader event has a result (the recorder keeps polling a closed event
+  until its results are posted, and a finished tournament's events for up to 72 h); from ESPN
+  scores only if no such recording appears within 12 h of ESPN showing the round complete
+  (`SETTLE_WAIT`, source `espn-timeout`; amendment of 2026-12-05 in docs/PREREGISTRATION.md).
+  A replay of the recordings (`scripts.live` catch-up after a restart, `LiveFeed` replays) reads
+  at each frame only the recordings stamped at or before it, so it settles as the live run did;
+  Kalshi recordings made after the tournament's last scoreboard (the 72 h carry) get hourly
+  frames (`LiveFeed.times`), so a settlement recorded then is processed within the hour (the live
+  loop keeps stepping a finished event's engine every minute, so it sees them at once).
 * No trading on a market at a moment when players without a matched Kalshi market hold more than
   3 % of the model's probability (their absence distorts the de-vigged prices).
 * Winner markets have a separate shadow book with the same rules (that test, H3, failed; it is
@@ -91,8 +102,12 @@ The same page (`ui/desk.html`) runs in three ways:
 * **Open state file**: drag in a `state.json` from a live run or a `data/playback/*.json` file.
 
 Columns: Kalshi = de-vigged mid; Blend = the trading signal; Edge = blend minus Kalshi in
-points. The replay's season chart includes the half of 2026 the blend was fitted on, so it
-overstates what to expect.
+points. The season card reads `data/playback/season.json` (`python -m scripts.build_season`): one
+$1,000 paper account across every 2026 event, concurrent events on the same money, at most 50 %
+deployed across all open round books, plotted against settlement time with the test half shaded,
+with fit / test multiples, the CI, the multiple without the best rounds and the registered H2
+verdict. It is an exploratory replay, not a test (both halves have been used). Per-event playback
+files each start from their own $1,000 and are never chained.
 
 ## Not done yet
 
@@ -115,7 +130,8 @@ overstates what to expect.
   bankroll, winner_bankroll,
   books: {R1|R2|R3|W: {start, cash, cost, yes: {ticker: n}, no: {ticker: n},
                       entry: {yes: {ticker: avg price paid}, no: {...}}, settled}},
-  settled: {book: {pnl, R, bankroll_after, fills}},
+  settled: {book: {pnl, R, bankroll_after, fills, t, source (kalshi | espn | espn-timeout), start,
+                   yes_pnl, no_pnl, pnl_exact, R_acc (account mode only)}},
   alerts: [ {time, book, text, status: open | filled N | expired} ],
   tickers: {ticker: player_id}, names: {player_id: name},
   history: [ {t, win: {player_id: p},             # top 12 by win probability
@@ -126,5 +142,10 @@ overstates what to expect.
 `{id, name, season, code, cols, tickers, names, frames, alerts, history}` where each frame is
 `{t, r, f, p, bank, wbank, books, settled}` and `p` is the top 30 alive players as arrays in the
 order of `cols` (the same fields as `players` above). `data/playback/index.json` lists the events
-with their settled books. The UI converts a live state into a one-frame playback file
+with their settled books. **Season file** (`data/playback/season.json`, `scripts/build_season.py`):
+`{label, season, split, start_bank, max_deployed, events, account: {rows, bank, summary,
+bank_final, peak_open_share, overlaps, unsettled}, fixed: {rows, summary}, verdict, build}`; rows
+are per settled round book (event, book, half, start, settle_t, pnl, R_acc, R_book, yes_pnl,
+no_pnl), `bank` is [settle time, account bankroll] after each settlement, summaries come from
+`pgasim.markets.report.season_summary`. The UI converts a live state into a one-frame playback file
 (`fromLiveState` in `ui/desk.html`), so both render through the same code.

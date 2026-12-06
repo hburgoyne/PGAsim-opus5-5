@@ -1,5 +1,7 @@
 # Phase 0: Kalshi PGA Tour market audit
 
+**Pending the 2026-12-05 full re-run** (T1 hole timing, H2c execution, rebuilt tables; docs/PREREGISTRATION.md): the figures below predate it.
+
 Data as of 2026-11-28 (numbers re-run on 2026-11-28 after the snapshot fixes; the first version
 of this audit reported the market 18-19 % ahead of B0, which came from snapshots with a NaN bug
 that inflated B0's loss). Reproduce with `python -m scripts.audit_markets` after the fetch / build steps

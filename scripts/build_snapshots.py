@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from pgasim.data.snapshots import EventData, hole_times, snapshot_table
+from pgasim.data.snapshots import EventData, hole_times, snapshot_table, tagged
 from pgasim.http import REPO
 
 P = REPO / "data" / "processed"
@@ -37,7 +37,7 @@ def main() -> None:
             continue
         parts.append(snapshot_table(ed))
     df = pd.concat(parts, ignore_index=True)
-    df.to_parquet(P / "snapshots_1h.parquet", index=False)
+    df.to_parquet(tagged(P / "snapshots_1h.parquet"), index=False)
     print(f"snapshots: {len(df):,} rows, {df.event_id.nunique()} events, "
           f"{df.groupby('event_id').time.nunique().median():.0f} snapshots per event")
 
