@@ -4,224 +4,320 @@
 "name": "WM Phoenix Open",
 "start": "2026-02-05",
 "code": "WMPO26",
-"frames": 49,
+"frames": 46,
 "settled": {
-"R1": {
-"pnl": 4.11,
-"R": 0.004110000000000014,
-"bankroll_after": 1004.11,
-"fills": 1
-},
 "W": {
-"pnl": -48.16,
-"R": -0.04815999999999997,
-"bankroll_after": 951.84,
-"fills": 4
+"pnl": -69.69,
+"R": -0.06968999999999995,
+"bankroll_after": 930.31,
+"fills": 10,
+"t": "2026-02-09 00:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": 0.36,
+"no_pnl": -70.05,
+"pnl_exact": -69.68999999999994
 }
 },
-"bank_after": 1004.11
+"bank_after": 1000.0
 },
 {
 "id": "401811932",
 "name": "AT&T Pebble Beach Pro-Am",
 "start": "2026-02-12",
 "code": "ATPBP26",
-"frames": 40,
+"frames": 42,
 "settled": {
 "R1": {
-"pnl": 6.97,
-"R": 0.006970000000000027,
-"bankroll_after": 1006.97,
-"fills": 1
+"pnl": 0.0,
+"R": 0.0,
+"bankroll_after": 1000.0,
+"fills": 0,
+"t": "2026-02-13 01:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": 0.0,
+"no_pnl": 0.0,
+"pnl_exact": 0.0
 },
 "W": {
-"pnl": 20.93,
-"R": 0.020930000000000063,
-"bankroll_after": 1020.93,
-"fills": 4
+"pnl": 22.06,
+"R": 0.02206000000000006,
+"bankroll_after": 1022.06,
+"fills": 3,
+"t": "2026-02-16 00:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": 0.0,
+"no_pnl": 22.06,
+"pnl_exact": 22.06000000000006
 }
 },
-"bank_after": 1006.97
+"bank_after": 1000.0
 },
 {
 "id": "401811933",
 "name": "The Genesis Invitational",
 "start": "2026-02-19",
 "code": "THGI26",
-"frames": 52,
+"frames": 48,
 "settled": {
-"R1": {
-"pnl": 132.59,
-"R": 0.13258999999999993,
-"bankroll_after": 1132.59,
-"fills": 4
-},
 "W": {
-"pnl": 14.39,
-"R": 0.014389999999999986,
-"bankroll_after": 1014.39,
-"fills": 5
+"pnl": -68.95,
+"R": -0.06895000000000004,
+"bankroll_after": 931.05,
+"fills": 11,
+"t": "2026-02-23 00:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -7.39,
+"no_pnl": -61.56,
+"pnl_exact": -68.95000000000005
 }
 },
-"bank_after": 1132.59
+"bank_after": 1000.0
 },
 {
 "id": "401811934",
 "name": "Cognizant Classic in The Palm Beaches",
 "start": "2026-02-26",
 "code": "COCITPB26",
-"frames": 52,
+"frames": 55,
 "settled": {
 "R1": {
-"pnl": 37.26,
-"R": 0.03725999999999999,
-"bankroll_after": 1037.26,
-"fills": 2
+"pnl": 22.94,
+"R": 0.022940000000000054,
+"bankroll_after": 1022.94,
+"fills": 4,
+"t": "2026-02-27 00:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": 0.0,
+"no_pnl": 22.94,
+"pnl_exact": 22.940000000000055
 },
 "R2": {
-"pnl": -8.16,
-"R": -0.008159999999999968,
-"bankroll_after": 1029.1,
-"fills": 1
+"pnl": 74.35,
+"R": 0.0726826597845425,
+"bankroll_after": 1097.29,
+"fills": 3,
+"t": "2026-02-28 00:00:00+00:00",
+"source": "kalshi",
+"start": 1022.94,
+"yes_pnl": 0.0,
+"no_pnl": 74.35,
+"pnl_exact": 74.34999999999991
 },
 "R3": {
-"pnl": 48.05,
-"R": 0.048049999999999954,
-"bankroll_after": 1077.15,
-"fills": 3
+"pnl": -10.47,
+"R": -0.00954168907034606,
+"bankroll_after": 1086.82,
+"fills": 5,
+"t": "2026-03-01 02:00:00+00:00",
+"source": "kalshi",
+"start": 1097.29,
+"yes_pnl": -2.77,
+"no_pnl": -7.7,
+"pnl_exact": -10.470000000000027
 },
 "W": {
-"pnl": 25.58,
-"R": 0.025579999999999926,
-"bankroll_after": 1025.58,
-"fills": 15
+"pnl": 9.72,
+"R": 0.009720000000000027,
+"bankroll_after": 1009.72,
+"fills": 3,
+"t": "2026-03-02 00:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": 0.0,
+"no_pnl": 9.72,
+"pnl_exact": 9.720000000000027
 }
 },
-"bank_after": 1077.1499999999999
+"bank_after": 1086.82
 },
 {
 "id": "401811935",
 "name": "Arnold Palmer Invitational pres. by Mastercard",
 "start": "2026-03-05",
 "code": "ARPIPBM26",
-"frames": 54,
+"frames": 47,
 "settled": {
 "R1": {
-"pnl": 503.73,
-"R": 0.50373,
-"bankroll_after": 1503.73,
-"fills": 4
+"pnl": -61.19,
+"R": -0.06119000000000006,
+"bankroll_after": 938.81,
+"fills": 7,
+"t": "2026-03-06 00:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -10.59,
+"no_pnl": -50.6,
+"pnl_exact": -61.190000000000055
 },
 "R2": {
-"pnl": 47.14,
-"R": 0.0471400000000001,
-"bankroll_after": 1550.87,
-"fills": 7
-},
-"R3": {
-"pnl": 43.84,
-"R": 0.02826800441042779,
-"bankroll_after": 1594.71,
-"fills": 3
+"pnl": -37.31,
+"R": -0.03974180079036233,
+"bankroll_after": 901.5,
+"fills": 3,
+"t": "2026-03-07 01:00:00+00:00",
+"source": "kalshi",
+"start": 938.81,
+"yes_pnl": -5.48,
+"no_pnl": -31.83,
+"pnl_exact": -37.31000000000006
 },
 "W": {
-"pnl": 176.49,
-"R": 0.17648999999999979,
-"bankroll_after": 1176.49,
-"fills": 26
+"pnl": -235.95,
+"R": -0.23594999999999972,
+"bankroll_after": 764.05,
+"fills": 33,
+"t": "2026-03-08 23:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -63.77,
+"no_pnl": -172.18,
+"pnl_exact": -235.9499999999997
 }
 },
-"bank_after": 1594.7100000000003
+"bank_after": 901.4999999999999
 },
 {
 "id": "401811936",
 "name": "Puerto Rico Open",
 "start": "2026-03-05",
 "code": "PURO26",
-"frames": 53,
+"frames": 49,
 "settled": {
 "R1": {
-"pnl": 0.82,
-"R": 0.0008200000000000501,
-"bankroll_after": 1000.82,
-"fills": 2
+"pnl": 0.19,
+"R": 0.00019000000000005457,
+"bankroll_after": 1000.19,
+"fills": 1,
+"t": "2026-03-05 23:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": 0.19,
+"no_pnl": 0.0,
+"pnl_exact": 0.19000000000005457
 },
 "W": {
-"pnl": -82.07,
-"R": -0.08206999999999993,
-"bankroll_after": 917.93,
-"fills": 4
+"pnl": -115.06,
+"R": -0.11506000000000018,
+"bankroll_after": 884.94,
+"fills": 16,
+"t": "2026-03-08 22:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -10.12,
+"no_pnl": -104.94,
+"pnl_exact": -115.06000000000017
 }
 },
-"bank_after": 1000.82
+"bank_after": 1000.19
 },
 {
 "id": "401811937",
 "name": "THE PLAYERS Championship",
 "start": "2026-03-12",
 "code": "THPC26",
-"frames": 59,
+"frames": 54,
 "settled": {
-"R1": {
-"pnl": 6.43,
-"R": 0.00642999999999995,
-"bankroll_after": 1006.43,
-"fills": 1
-},
 "R2": {
-"pnl": 76.68,
-"R": 0.07668000000000007,
-"bankroll_after": 1083.11,
-"fills": 6
+"pnl": 107.29,
+"R": 0.10728999999999997,
+"bankroll_after": 1107.29,
+"fills": 9,
+"t": "2026-03-14 00:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": 75.01,
+"no_pnl": 32.28,
+"pnl_exact": 107.28999999999996
 },
 "R3": {
-"pnl": -14.05,
-"R": -0.014049999999999955,
-"bankroll_after": 1069.06,
-"fills": 2
+"pnl": 13.82,
+"R": 0.012480921890380962,
+"bankroll_after": 1121.11,
+"fills": 5,
+"t": "2026-03-15 01:00:00+00:00",
+"source": "kalshi",
+"start": 1107.29,
+"yes_pnl": -4.5,
+"no_pnl": 18.32,
+"pnl_exact": 13.819999999999936
 },
 "W": {
-"pnl": -85.41,
-"R": -0.08540999999999997,
-"bankroll_after": 914.59,
-"fills": 11
+"pnl": -2.65,
+"R": -0.0026499999999999775,
+"bankroll_after": 997.35,
+"fills": 19,
+"t": "2026-03-16 01:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -0.52,
+"no_pnl": -2.13,
+"pnl_exact": -2.6499999999999773
 }
 },
-"bank_after": 1069.0600000000002
+"bank_after": 1121.11
 },
 {
 "id": "401811938",
 "name": "Valspar Championship",
 "start": "2026-03-19",
 "code": "VAC26",
-"frames": 60,
+"frames": 59,
 "settled": {
 "R1": {
-"pnl": 25.39,
-"R": 0.02538999999999987,
-"bankroll_after": 1025.39,
-"fills": 1
+"pnl": 3.53,
+"R": 0.003529999999999973,
+"bankroll_after": 1003.53,
+"fills": 1,
+"t": "2026-03-20 00:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": 0.0,
+"no_pnl": 3.53,
+"pnl_exact": 3.5299999999999727
 },
 "R2": {
-"pnl": -10.0,
-"R": -0.009752386896692966,
-"bankroll_after": 1015.39,
-"fills": 1
+"pnl": -66.8,
+"R": -0.06656502546012583,
+"bankroll_after": 936.73,
+"fills": 4,
+"t": "2026-03-21 00:00:00+00:00",
+"source": "kalshi",
+"start": 1003.53,
+"yes_pnl": -29.77,
+"no_pnl": -37.03,
+"pnl_exact": -66.80000000000007
 },
 "R3": {
-"pnl": 4.95,
-"R": 0.004874974147864412,
-"bankroll_after": 1020.34,
-"fills": 1
+"pnl": -24.25,
+"R": -0.025887929285920052,
+"bankroll_after": 912.48,
+"fills": 5,
+"t": "2026-03-22 00:00:00+00:00",
+"source": "kalshi",
+"start": 936.73,
+"yes_pnl": -0.26,
+"no_pnl": -23.99,
+"pnl_exact": -24.249999999999886
 },
 "W": {
-"pnl": -40.03,
-"R": -0.04002999999999986,
-"bankroll_after": 959.97,
-"fills": 9
+"pnl": 20.69,
+"R": 0.020690000000000056,
+"bankroll_after": 1020.69,
+"fills": 7,
+"t": "2026-03-22 23:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -4.21,
+"no_pnl": 24.9,
+"pnl_exact": 20.690000000000055
 }
 },
-"bank_after": 1020.3399999999999
+"bank_after": 912.48
 },
 {
 "id": "401811939",
@@ -231,65 +327,89 @@
 "frames": 56,
 "settled": {
 "R1": {
-"pnl": 12.98,
-"R": 0.012980000000000018,
-"bankroll_after": 1012.98,
-"fills": 4
+"pnl": 9.67,
+"R": 0.009670000000000073,
+"bankroll_after": 1009.67,
+"fills": 2,
+"t": "2026-03-27 01:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": 0.0,
+"no_pnl": 9.67,
+"pnl_exact": 9.670000000000073
 },
 "R2": {
-"pnl": 13.49,
-"R": 0.013490000000000009,
-"bankroll_after": 1026.47,
-"fills": 2
+"pnl": 0.0,
+"R": 0.0,
+"bankroll_after": 1009.67,
+"fills": 0,
+"t": "2026-03-28 01:00:00+00:00",
+"source": "kalshi",
+"start": 1009.67,
+"yes_pnl": 0.0,
+"no_pnl": 0.0,
+"pnl_exact": 0.0
 },
 "R3": {
-"pnl": 9.0,
-"R": 0.008767913334047755,
-"bankroll_after": 1035.47,
-"fills": 1
+"pnl": 70.75,
+"R": 0.07007239989303435,
+"bankroll_after": 1080.42,
+"fills": 5,
+"t": "2026-03-29 01:00:00+00:00",
+"source": "kalshi",
+"start": 1009.67,
+"yes_pnl": 0.0,
+"no_pnl": 70.75,
+"pnl_exact": 70.75
 },
 "W": {
-"pnl": 22.02,
-"R": 0.02201999999999987,
-"bankroll_after": 1022.02,
-"fills": 5
+"pnl": 8.8,
+"R": 0.008800000000000068,
+"bankroll_after": 1008.8,
+"fills": 5,
+"t": "2026-03-29 23:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": 0.0,
+"no_pnl": 8.8,
+"pnl_exact": 8.800000000000068
 }
 },
-"bank_after": 1035.47
+"bank_after": 1080.42
 },
 {
 "id": "401811940",
 "name": "Valero Texas Open",
 "start": "2026-04-02",
 "code": "VATO26",
-"frames": 52,
+"frames": 47,
 "settled": {
-"R1": {
-"pnl": -3.78,
-"R": -0.0037799999999999726,
-"bankroll_after": 996.22,
-"fills": 4
-},
-"R2": {
-"pnl": 0.0,
-"R": 0.0,
-"bankroll_after": 996.22,
-"fills": 0
-},
 "R3": {
-"pnl": 57.03,
-"R": 0.05724639135933827,
-"bankroll_after": 1053.25,
-"fills": 4
+"pnl": 3.26,
+"R": 0.0032599999999999908,
+"bankroll_after": 1003.26,
+"fills": 1,
+"t": "2026-04-05 17:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": 0.0,
+"no_pnl": 3.26,
+"pnl_exact": 3.259999999999991
 },
 "W": {
-"pnl": 117.51,
-"R": 0.11750999999999977,
-"bankroll_after": 1117.51,
-"fills": 21
+"pnl": -0.18,
+"R": -0.00017999999999994998,
+"bankroll_after": 999.82,
+"fills": 11,
+"t": "2026-04-05 23:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -0.75,
+"no_pnl": 0.57,
+"pnl_exact": -0.17999999999994998
 }
 },
-"bank_after": 1053.25
+"bank_after": 1003.26
 },
 {
 "id": "401811941",
@@ -299,31 +419,55 @@
 "frames": 55,
 "settled": {
 "R1": {
-"pnl": 14.62,
-"R": 0.014624999999999886,
-"bankroll_after": 1014.62,
-"fills": 4
+"pnl": -21.76,
+"R": -0.0217589999999999,
+"bankroll_after": 978.24,
+"fills": 9,
+"t": "2026-04-10 01:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": 0.0,
+"no_pnl": -21.759,
+"pnl_exact": -21.7589999999999
 },
 "R2": {
-"pnl": -21.74,
-"R": -0.02174000000000001,
-"bankroll_after": 992.88,
-"fills": 9
+"pnl": 3.97,
+"R": 0.004058304650899169,
+"bankroll_after": 982.21,
+"fills": 22,
+"t": "2026-04-11 00:00:00+00:00",
+"source": "kalshi",
+"start": 978.24,
+"yes_pnl": -3.87,
+"no_pnl": 7.84,
+"pnl_exact": 3.9700000000002547
 },
 "R3": {
-"pnl": 12.21,
-"R": 0.012297496688941745,
-"bankroll_after": 1005.09,
-"fills": 7
+"pnl": 34.3,
+"R": 0.034921213466352775,
+"bankroll_after": 1016.51,
+"fills": 10,
+"t": "2026-04-12 01:00:00+00:00",
+"source": "kalshi",
+"start": 982.21,
+"yes_pnl": 52.76,
+"no_pnl": -18.46,
+"pnl_exact": 34.29999999999984
 },
 "W": {
-"pnl": -28.03,
-"R": -0.02802800000000002,
-"bankroll_after": 971.97,
-"fills": 6
+"pnl": -30.28,
+"R": -0.0302829999999999,
+"bankroll_after": 969.72,
+"fills": 23,
+"t": "2026-04-13 00:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -12.059,
+"no_pnl": -18.224,
+"pnl_exact": -30.2829999999999
 }
 },
-"bank_after": 1005.0949999999998
+"bank_after": 1016.5110000000002
 },
 {
 "id": "401811942",
@@ -333,399 +477,691 @@
 "frames": 58,
 "settled": {
 "R1": {
-"pnl": 11.39,
-"R": 0.011385000000000105,
-"bankroll_after": 1011.39,
-"fills": 16
+"pnl": 86.78,
+"R": 0.08677600000000006,
+"bankroll_after": 1086.78,
+"fills": 10,
+"t": "2026-04-16 23:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -29.374,
+"no_pnl": 116.15,
+"pnl_exact": 86.77600000000007
 },
 "R2": {
-"pnl": 37.0,
-"R": 0.037,
-"bankroll_after": 1048.39,
-"fills": 6
+"pnl": 61.4,
+"R": 0.05649738308538269,
+"bankroll_after": 1148.18,
+"fills": 5,
+"t": "2026-04-17 23:00:00+00:00",
+"source": "kalshi",
+"start": 1086.78,
+"yes_pnl": -3.9,
+"no_pnl": 65.3,
+"pnl_exact": 61.399999999999864
 },
 "R3": {
-"pnl": -54.1,
-"R": -0.05410000000000002,
-"bankroll_after": 994.29,
-"fills": 2
+"pnl": -71.97,
+"R": -0.0626820278424214,
+"bankroll_after": 1076.21,
+"fills": 11,
+"t": "2026-04-18 23:00:00+00:00",
+"source": "kalshi",
+"start": 1148.18,
+"yes_pnl": -26.15,
+"no_pnl": -45.82,
+"pnl_exact": -71.97000000000003
 },
 "W": {
-"pnl": -67.73,
-"R": -0.06772500000000002,
-"bankroll_after": 932.27,
-"fills": 16
+"pnl": -85.37,
+"R": -0.08537,
+"bankroll_after": 914.63,
+"fills": 24,
+"t": "2026-04-19 23:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -22.705,
+"no_pnl": -62.665,
+"pnl_exact": -85.37
 }
 },
-"bank_after": 994.2850000000002
+"bank_after": 1076.206
 },
 {
 "id": "401811944",
 "name": "Cadillac Championship",
 "start": "2026-04-30",
 "code": "CAC26",
-"frames": 53,
+"frames": 51,
 "settled": {
 "R1": {
-"pnl": 5.6,
-"R": 0.005596000000000004,
-"bankroll_after": 1005.6,
-"fills": 1
+"pnl": -47.44,
+"R": -0.04744000000000005,
+"bankroll_after": 952.56,
+"fills": 1,
+"t": "2026-05-01 00:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": 0.0,
+"no_pnl": -47.44,
+"pnl_exact": -47.440000000000055
 },
 "R2": {
-"pnl": -10.86,
-"R": -0.010799565630730446,
-"bankroll_after": 994.74,
-"fills": 1
+"pnl": 13.04,
+"R": 0.013689426387839048,
+"bankroll_after": 965.6,
+"fills": 5,
+"t": "2026-05-02 00:00:00+00:00",
+"source": "kalshi",
+"start": 952.56,
+"yes_pnl": -9.43,
+"no_pnl": 22.47,
+"pnl_exact": 13.039999999999964
 },
 "R3": {
-"pnl": 3.02,
-"R": 0.003035981406121807,
-"bankroll_after": 997.76,
-"fills": 1
+"pnl": -31.79,
+"R": -0.03292253521126757,
+"bankroll_after": 933.81,
+"fills": 1,
+"t": "2026-05-02 23:00:00+00:00",
+"source": "kalshi",
+"start": 965.6,
+"yes_pnl": 0.0,
+"no_pnl": -31.79,
+"pnl_exact": -31.789999999999964
 },
 "W": {
-"pnl": -77.01,
-"R": -0.07700799999999992,
-"bankroll_after": 922.99,
-"fills": 19
+"pnl": -29.93,
+"R": -0.02992700000000002,
+"bankroll_after": 970.07,
+"fills": 28,
+"t": "2026-05-03 22:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -22.958,
+"no_pnl": -6.969,
+"pnl_exact": -29.92700000000002
 }
 },
-"bank_after": 997.756
+"bank_after": 933.81
 },
 {
 "id": "401811945",
 "name": "Truist Championship",
 "start": "2026-05-07",
 "code": "TRC26",
-"frames": 48,
+"frames": 54,
 "settled": {
 "R1": {
-"pnl": 81.66,
-"R": 0.08165599999999995,
-"bankroll_after": 1081.66,
-"fills": 11
+"pnl": 173.29,
+"R": 0.17328600000000005,
+"bankroll_after": 1173.29,
+"fills": 8,
+"t": "2026-05-08 16:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": 151.506,
+"no_pnl": 21.78,
+"pnl_exact": 173.28600000000006
 },
 "R2": {
-"pnl": 139.89,
-"R": 0.1293294725864784,
-"bankroll_after": 1221.55,
-"fills": 11
+"pnl": -81.93,
+"R": -0.06982952153183457,
+"bankroll_after": 1091.36,
+"fills": 13,
+"t": "2026-05-09 03:00:00+00:00",
+"source": "kalshi",
+"start": 1173.29,
+"yes_pnl": 3.03,
+"no_pnl": -84.96,
+"pnl_exact": -81.93000000000006
 },
 "R3": {
-"pnl": -26.9,
-"R": -0.022021274679791095,
-"bankroll_after": 1194.65,
-"fills": 11
+"pnl": 52.7,
+"R": 0.04828855112355643,
+"bankroll_after": 1144.06,
+"fills": 9,
+"t": "2026-05-10 01:00:00+00:00",
+"source": "kalshi",
+"start": 1091.36,
+"yes_pnl": -3.16,
+"no_pnl": 55.86,
+"pnl_exact": 52.700000000000045
 },
 "W": {
-"pnl": 29.45,
-"R": 0.029451000000000022,
-"bankroll_after": 1029.45,
-"fills": 21
+"pnl": -148.18,
+"R": -0.14817899999999964,
+"bankroll_after": 851.82,
+"fills": 44,
+"t": "2026-05-10 23:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": 23.531,
+"no_pnl": -171.71,
+"pnl_exact": -148.17899999999963
 }
 },
-"bank_after": 1194.6459999999997
+"bank_after": 1144.056
 },
 {
 "id": "401811946",
 "name": "ONEflight Myrtle Beach Classic",
 "start": "2026-05-07",
 "code": "ONMBC26",
-"frames": 58,
+"frames": 59,
 "settled": {
-"R1": {
-"pnl": 18.67,
-"R": 0.01867399999999998,
-"bankroll_after": 1018.67,
-"fills": 2
-},
-"R2": {
-"pnl": 0.0,
-"R": 0.0,
-"bankroll_after": 1018.67,
-"fills": 0
-},
 "W": {
-"pnl": -120.04,
-"R": -0.12004300000000001,
-"bankroll_after": 879.96,
-"fills": 23
+"pnl": -10.99,
+"R": -0.010989999999999781,
+"bankroll_after": 989.01,
+"fills": 35,
+"t": "2026-05-10 22:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": 60.599,
+"no_pnl": -71.589,
+"pnl_exact": -10.989999999999782
 }
 },
-"bank_after": 1018.674
+"bank_after": 1000.0
+},
+{
+"id": "401811947",
+"name": "PGA Championship",
+"start": "2026-05-14",
+"code": "PGC26",
+"frames": 63,
+"settled": {
+"R1": {
+"pnl": 24.57,
+"R": 0.024567999999999757,
+"bankroll_after": 1024.57,
+"fills": 5,
+"t": "2026-05-15 01:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": 18.2,
+"no_pnl": 6.368,
+"pnl_exact": 24.567999999999756
+},
+"R2": {
+"pnl": 52.41,
+"R": 0.051153266547462044,
+"bankroll_after": 1076.98,
+"fills": 6,
+"t": "2026-05-16 01:00:00+00:00",
+"source": "kalshi",
+"start": 1024.57,
+"yes_pnl": 1.39,
+"no_pnl": 51.02,
+"pnl_exact": 52.41000000000008
+},
+"R3": {
+"pnl": 23.75,
+"R": 0.022052446753786988,
+"bankroll_after": 1100.73,
+"fills": 6,
+"t": "2026-05-17 01:00:00+00:00",
+"source": "kalshi",
+"start": 1076.98,
+"yes_pnl": 0.0,
+"no_pnl": 23.75,
+"pnl_exact": 23.75
+}
+},
+"bank_after": 1100.7279999999998
 },
 {
 "id": "401811948",
 "name": "THE CJ CUP Byron Nelson",
 "start": "2026-05-21",
 "code": "THCCBN26",
-"frames": 54,
+"frames": 60,
 "settled": {
 "R1": {
-"pnl": -111.19,
-"R": -0.11119499999999993,
-"bankroll_after": 888.81,
-"fills": 7
+"pnl": -110.22,
+"R": -0.110221,
+"bankroll_after": 889.78,
+"fills": 14,
+"t": "2026-05-22 02:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -129.821,
+"no_pnl": 19.6,
+"pnl_exact": -110.221
 },
 "R2": {
-"pnl": -99.46,
-"R": -0.11190306085136788,
-"bankroll_after": 789.35,
-"fills": 12
+"pnl": -53.9,
+"R": -0.06057683986697818,
+"bankroll_after": 835.88,
+"fills": 12,
+"t": "2026-05-23 01:00:00+00:00",
+"source": "kalshi",
+"start": 889.78,
+"yes_pnl": -17.8,
+"no_pnl": -36.1,
+"pnl_exact": -53.89999999999998
 },
 "R3": {
-"pnl": 96.86,
-"R": 0.12270933495493086,
-"bankroll_after": 886.2,
-"fills": 6
+"pnl": -175.21,
+"R": -0.20961167824529658,
+"bankroll_after": 660.67,
+"fills": 10,
+"t": "2026-05-24 02:00:00+00:00",
+"source": "kalshi",
+"start": 835.88,
+"yes_pnl": -1.84,
+"no_pnl": -173.37,
+"pnl_exact": -175.21000000000026
 },
 "W": {
-"pnl": 15.38,
-"R": 0.015379000000000132,
-"bankroll_after": 1015.38,
-"fills": 8
+"pnl": 43.33,
+"R": 0.04332899999999972,
+"bankroll_after": 1043.33,
+"fills": 11,
+"t": "2026-05-24 23:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": 18.619,
+"no_pnl": 24.71,
+"pnl_exact": 43.32899999999972
 }
 },
-"bank_after": 886.2049999999999
+"bank_after": 660.6689999999998
 },
 {
 "id": "401811949",
 "name": "Charles Schwab Challenge",
 "start": "2026-05-28",
 "code": "CHSC26",
-"frames": 55,
+"frames": 58,
 "settled": {
 "R1": {
-"pnl": -1.58,
-"R": -0.0015790000000001784,
-"bankroll_after": 998.42,
-"fills": 11
+"pnl": 1.34,
+"R": 0.0013389999999998282,
+"bankroll_after": 1001.34,
+"fills": 14,
+"t": "2026-05-29 02:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -25.848,
+"no_pnl": 27.187,
+"pnl_exact": 1.338999999999828
 },
 "R2": {
-"pnl": -31.76,
-"R": -0.03181022835056543,
-"bankroll_after": 966.66,
-"fills": 13
+"pnl": -155.79,
+"R": -0.15558167613565435,
+"bankroll_after": 845.55,
+"fills": 22,
+"t": "2026-05-30 00:00:00+00:00",
+"source": "kalshi",
+"start": 1001.34,
+"yes_pnl": -154.3,
+"no_pnl": -1.49,
+"pnl_exact": -155.78999999999996
 },
 "R3": {
-"pnl": -4.36,
-"R": -0.004510371267693653,
-"bankroll_after": 962.3,
-"fills": 1
+"pnl": -122.01,
+"R": -0.1442967823272216,
+"bankroll_after": 723.54,
+"fills": 8,
+"t": "2026-05-31 02:00:00+00:00",
+"source": "kalshi",
+"start": 845.55,
+"yes_pnl": -14.4,
+"no_pnl": -107.61,
+"pnl_exact": -122.00999999999988
 },
 "W": {
-"pnl": 17.76,
-"R": 0.01775999999999999,
-"bankroll_after": 1017.76,
-"fills": 7
+"pnl": -54.36,
+"R": -0.054357000000000086,
+"bankroll_after": 945.64,
+"fills": 35,
+"t": "2026-05-31 23:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -50.489,
+"no_pnl": -3.868,
+"pnl_exact": -54.357000000000085
 }
 },
-"bank_after": 962.3009999999999
+"bank_after": 723.539
 },
 {
 "id": "401811950",
 "name": "the Memorial Tournament pres. by Workday",
 "start": "2026-06-04",
 "code": "THMTPBW26",
-"frames": 52,
+"frames": 48,
 "settled": {
 "R1": {
-"pnl": 63.81,
-"R": 0.0638119999999999,
-"bankroll_after": 1063.81,
-"fills": 14
+"pnl": -12.92,
+"R": -0.012924999999999841,
+"bankroll_after": 987.08,
+"fills": 13,
+"t": "2026-06-05 00:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -16.872,
+"no_pnl": 3.947,
+"pnl_exact": -12.92499999999984
 },
 "R2": {
-"pnl": 149.96,
-"R": 0.14096475693073593,
-"bankroll_after": 1213.77,
-"fills": 6
-},
-"R3": {
-"pnl": 257.46,
-"R": 0.21211561973747975,
-"bankroll_after": 1471.23,
-"fills": 12
+"pnl": -81.78,
+"R": -0.08285084720006075,
+"bankroll_after": 905.3,
+"fills": 7,
+"t": "2026-06-05 23:00:00+00:00",
+"source": "kalshi",
+"start": 987.08,
+"yes_pnl": -46.62,
+"no_pnl": -35.16,
+"pnl_exact": -81.77999999999997
 },
 "W": {
-"pnl": 30.42,
-"R": 0.030422000000000025,
-"bankroll_after": 1030.42,
-"fills": 10
+"pnl": 225.74,
+"R": 0.22574400000000014,
+"bankroll_after": 1225.74,
+"fills": 36,
+"t": "2026-06-07 23:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": 171.995,
+"no_pnl": 53.749,
+"pnl_exact": 225.74400000000014
 }
 },
-"bank_after": 1471.2320000000002
+"bank_after": 905.2950000000002
 },
 {
 "id": "401811951",
 "name": "RBC Canadian Open",
 "start": "2026-06-11",
 "code": "RBBCAN26",
-"frames": 55,
+"frames": 62,
 "settled": {
 "R1": {
-"pnl": -53.31,
-"R": -0.0533119999999999,
-"bankroll_after": 946.69,
-"fills": 15
+"pnl": -55.83,
+"R": -0.05583100000000002,
+"bankroll_after": 944.17,
+"fills": 6,
+"t": "2026-06-12 00:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -40.885,
+"no_pnl": -14.946,
+"pnl_exact": -55.83100000000002
 },
 "R2": {
-"pnl": 84.72,
-"R": 0.08472000000000003,
-"bankroll_after": 1031.41,
-"fills": 5
+"pnl": 101.38,
+"R": 0.10737484496949169,
+"bankroll_after": 1045.55,
+"fills": 9,
+"t": "2026-06-13 00:00:00+00:00",
+"source": "kalshi",
+"start": 944.17,
+"yes_pnl": 73.45,
+"no_pnl": 27.93,
+"pnl_exact": 101.38
 },
 "R3": {
-"pnl": -52.27,
-"R": -0.05067829607681935,
-"bankroll_after": 979.14,
-"fills": 3
+"pnl": -122.56,
+"R": -0.11722071371116997,
+"bankroll_after": 922.99,
+"fills": 8,
+"t": "2026-06-13 23:00:00+00:00",
+"source": "kalshi",
+"start": 1045.55,
+"yes_pnl": -54.25,
+"no_pnl": -68.31,
+"pnl_exact": -122.56000000000006
 },
 "W": {
-"pnl": 40.81,
-"R": 0.04080600000000004,
-"bankroll_after": 1040.81,
-"fills": 11
+"pnl": -1.68,
+"R": -0.00168200000000013,
+"bankroll_after": 998.32,
+"fills": 25,
+"t": "2026-06-14 23:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -11.545,
+"no_pnl": 9.863,
+"pnl_exact": -1.68200000000013
 }
 },
-"bank_after": 979.138
+"bank_after": 922.9889999999999
 },
 {
 "id": "401811952",
 "name": "U.S. Open",
 "start": "2026-06-18",
 "code": "USO26",
-"frames": 60,
+"frames": 62,
 "settled": {
 "R1": {
-"pnl": 18.78,
-"R": 0.018777999999999906,
-"bankroll_after": 1018.78,
-"fills": 10
+"pnl": 26.34,
+"R": 0.026342999999999846,
+"bankroll_after": 1026.34,
+"fills": 3,
+"t": "2026-06-19 13:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": 0.0,
+"no_pnl": 26.343,
+"pnl_exact": 26.342999999999847
 },
 "R2": {
-"pnl": 30.44,
-"R": 0.030440000000000054,
-"bankroll_after": 1049.22,
-"fills": 4
+"pnl": 18.94,
+"R": 0.018453869710223635,
+"bankroll_after": 1045.28,
+"fills": 3,
+"t": "2026-06-20 01:00:00+00:00",
+"source": "kalshi",
+"start": 1026.34,
+"yes_pnl": 0.0,
+"no_pnl": 18.94,
+"pnl_exact": 18.940000000000055
 },
 "R3": {
-"pnl": 18.74,
-"R": 0.01874000000000012,
-"bankroll_after": 1067.96,
-"fills": 6
+"pnl": 28.37,
+"R": 0.027140975219151077,
+"bankroll_after": 1073.65,
+"fills": 5,
+"t": "2026-06-21 02:00:00+00:00",
+"source": "kalshi",
+"start": 1045.28,
+"yes_pnl": 2.26,
+"no_pnl": 26.11,
+"pnl_exact": 28.36999999999989
 },
 "W": {
-"pnl": 11.7,
-"R": 0.011703999999999838,
-"bankroll_after": 1011.7,
-"fills": 6
+"pnl": -40.11,
+"R": -0.040114999999999894,
+"bankroll_after": 959.89,
+"fills": 24,
+"t": "2026-06-22 00:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -26.982,
+"no_pnl": -13.133,
+"pnl_exact": -40.114999999999895
 }
 },
-"bank_after": 1067.958
+"bank_after": 1073.6529999999998
 },
 {
 "id": "401811953",
 "name": "Travelers Championship",
 "start": "2026-06-25",
 "code": "TRAV26",
-"frames": 56,
+"frames": 55,
 "settled": {
 "R1": {
-"pnl": 250.12,
-"R": 0.25012200000000007,
-"bankroll_after": 1250.12,
-"fills": 6
+"pnl": 323.42,
+"R": 0.32341899999999985,
+"bankroll_after": 1323.42,
+"fills": 8,
+"t": "2026-06-25 23:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": 302.827,
+"no_pnl": 20.592,
+"pnl_exact": 323.41899999999987
 },
 "R2": {
-"pnl": 40.69,
-"R": 0.03254882323485232,
-"bankroll_after": 1290.81,
-"fills": 14
+"pnl": 53.18,
+"R": 0.040183796666059875,
+"bankroll_after": 1376.6,
+"fills": 12,
+"t": "2026-06-27 00:00:00+00:00",
+"source": "kalshi",
+"start": 1323.42,
+"yes_pnl": 79.54,
+"no_pnl": -26.36,
+"pnl_exact": 53.18000000000029
 },
 "R3": {
-"pnl": 128.78,
-"R": 0.09976665850642848,
-"bankroll_after": 1419.59,
-"fills": 4
+"pnl": 212.76,
+"R": 0.15455481225832648,
+"bankroll_after": 1589.36,
+"fills": 3,
+"t": "2026-06-27 23:00:00+00:00",
+"source": "kalshi",
+"start": 1376.6,
+"yes_pnl": 0.0,
+"no_pnl": 212.76,
+"pnl_exact": 212.76
 },
 "W": {
-"pnl": -16.18,
-"R": -0.01617700000000002,
-"bankroll_after": 983.82,
-"fills": 6
+"pnl": 9.32,
+"R": 0.009320000000000163,
+"bankroll_after": 1009.32,
+"fills": 17,
+"t": "2026-06-29 01:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -29.576,
+"no_pnl": 38.896,
+"pnl_exact": 9.320000000000164
 }
 },
-"bank_after": 1419.592
+"bank_after": 1589.3590000000002
 },
 {
 "id": "401811954",
 "name": "John Deere Classic",
 "start": "2026-07-02",
 "code": "JODC26",
-"frames": 55,
+"frames": 58,
 "settled": {
 "R1": {
-"pnl": 31.39,
-"R": 0.0313900000000001,
-"bankroll_after": 1031.39,
-"fills": 6
+"pnl": -10.69,
+"R": -0.010687999999999875,
+"bankroll_after": 989.31,
+"fills": 9,
+"t": "2026-07-03 02:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": 26.234,
+"no_pnl": -36.922,
+"pnl_exact": -10.687999999999874
 },
 "R2": {
-"pnl": -34.26,
-"R": -0.0342600000000001,
-"bankroll_after": 997.13,
-"fills": 7
+"pnl": -82.69,
+"R": -0.08358333872428521,
+"bankroll_after": 906.62,
+"fills": 7,
+"t": "2026-07-04 02:00:00+00:00",
+"source": "kalshi",
+"start": 989.31,
+"yes_pnl": -30.17,
+"no_pnl": -52.52,
+"pnl_exact": -82.69000000000005
 },
 "R3": {
-"pnl": 180.66,
-"R": 0.18066000000000007,
-"bankroll_after": 1177.79,
-"fills": 8
+"pnl": 58.06,
+"R": 0.06403991961368678,
+"bankroll_after": 964.68,
+"fills": 9,
+"t": "2026-07-05 01:00:00+00:00",
+"source": "kalshi",
+"start": 906.62,
+"yes_pnl": 59.17,
+"no_pnl": -1.11,
+"pnl_exact": 58.059999999999945
 },
 "W": {
-"pnl": -52.67,
-"R": -0.05266700000000003,
-"bankroll_after": 947.33,
-"fills": 6
+"pnl": -136.33,
+"R": -0.136327,
+"bankroll_after": 863.67,
+"fills": 33,
+"t": "2026-07-05 23:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -132.992,
+"no_pnl": -3.335,
+"pnl_exact": -136.327
 }
 },
-"bank_after": 1177.79
+"bank_after": 964.682
 },
 {
 "id": "401811955",
 "name": "Genesis Scottish Open",
 "start": "2026-07-09",
 "code": "GESO26",
-"frames": 60,
+"frames": 62,
 "settled": {
 "R1": {
-"pnl": 180.77,
-"R": 0.18077199999999993,
-"bankroll_after": 1180.77,
-"fills": 12
+"pnl": 18.05,
+"R": 0.01805000000000018,
+"bankroll_after": 1018.05,
+"fills": 6,
+"t": "2026-07-09 20:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": 0.91,
+"no_pnl": 17.14,
+"pnl_exact": 18.050000000000182
 },
 "R2": {
-"pnl": 18.75,
-"R": 0.015879441585674458,
-"bankroll_after": 1199.52,
-"fills": 2
+"pnl": 26.3,
+"R": 0.025833701684593046,
+"bankroll_after": 1044.35,
+"fills": 3,
+"t": "2026-07-10 20:00:00+00:00",
+"source": "kalshi",
+"start": 1018.05,
+"yes_pnl": 3.2,
+"no_pnl": 23.1,
+"pnl_exact": 26.299999999999955
 },
 "R3": {
-"pnl": 0.0,
-"R": 0.0,
-"bankroll_after": 1199.52,
-"fills": 0
+"pnl": 5.78,
+"R": 0.005534543017187698,
+"bankroll_after": 1050.13,
+"fills": 1,
+"t": "2026-07-12 13:00:00+00:00",
+"source": "kalshi",
+"start": 1044.35,
+"yes_pnl": 0.0,
+"no_pnl": 5.78,
+"pnl_exact": 5.779999999999973
 },
 "W": {
-"pnl": 195.62,
-"R": 0.19561899999999968,
-"bankroll_after": 1195.62,
-"fills": 25
+"pnl": -26.2,
+"R": -0.02620399999999995,
+"bankroll_after": 973.8,
+"fills": 10,
+"t": "2026-07-12 20:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -16.561,
+"no_pnl": -9.643,
+"pnl_exact": -26.20399999999995
 }
 },
-"bank_after": 1199.522
+"bank_after": 1050.13
 },
 {
 "id": "401811956",
@@ -734,218 +1170,426 @@
 "code": "ISC26",
 "frames": 58,
 "settled": {
-"R1": {
+"R2": {
+"pnl": 7.49,
+"R": 0.007490000000000009,
+"bankroll_after": 1007.49,
+"fills": 2,
+"t": "2026-07-11 01:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": 4.02,
+"no_pnl": 3.47,
+"pnl_exact": 7.490000000000009
+},
+"R3": {
 "pnl": 0.0,
 "R": 0.0,
-"bankroll_after": 1000.0,
-"fills": 0
-},
-"R2": {
-"pnl": 7.1,
-"R": 0.007100000000000023,
-"bankroll_after": 1007.1,
-"fills": 1
+"bankroll_after": 1007.49,
+"fills": 0,
+"t": "2026-07-12 00:00:00+00:00",
+"source": "kalshi",
+"start": 1007.49,
+"yes_pnl": 0.0,
+"no_pnl": 0.0,
+"pnl_exact": 0.0
 },
 "W": {
-"pnl": 9.39,
-"R": 0.009389000000000123,
-"bankroll_after": 1009.39,
-"fills": 11
+"pnl": -80.62,
+"R": -0.08062499999999977,
+"bankroll_after": 919.38,
+"fills": 10,
+"t": "2026-07-13 00:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -9.492,
+"no_pnl": -71.133,
+"pnl_exact": -80.62499999999977
 }
 },
-"bank_after": 1007.1
+"bank_after": 1007.49
 },
 {
 "id": "401811958",
 "name": "Corales Puntacana Championship",
 "start": "2026-07-16",
 "code": "COPC26",
-"frames": 50,
+"frames": 52,
 "settled": {
 "R3": {
-"pnl": 14.8,
-"R": 0.014799999999999954,
-"bankroll_after": 1014.8,
-"fills": 1
+"pnl": -18.09,
+"R": -0.018090000000000033,
+"bankroll_after": 981.91,
+"fills": 1,
+"t": "2026-07-18 20:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": 0.0,
+"no_pnl": -18.09,
+"pnl_exact": -18.090000000000032
 },
 "W": {
-"pnl": 11.03,
-"R": 0.011025999999999954,
-"bankroll_after": 1011.03,
-"fills": 8
+"pnl": -239.56,
+"R": -0.2395569999999999,
+"bankroll_after": 760.44,
+"fills": 22,
+"t": "2026-07-19 19:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -231.021,
+"no_pnl": -8.536,
+"pnl_exact": -239.5569999999999
 }
 },
-"bank_after": 1014.8
+"bank_after": 981.91
+},
+{
+"id": "401811957",
+"name": "The Open",
+"start": "2026-07-16",
+"code": "THOC26",
+"frames": 65,
+"settled": {
+"R1": {
+"pnl": 48.25,
+"R": 0.04825200000000018,
+"bankroll_after": 1048.25,
+"fills": 10,
+"t": "2026-07-16 22:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -6.002,
+"no_pnl": 54.254,
+"pnl_exact": 48.25200000000018
+},
+"R2": {
+"pnl": -109.36,
+"R": -0.10432605900107988,
+"bankroll_after": 938.89,
+"fills": 9,
+"t": "2026-07-17 21:00:00+00:00",
+"source": "kalshi",
+"start": 1048.25,
+"yes_pnl": -22.25,
+"no_pnl": -87.11,
+"pnl_exact": -109.36000000000001
+},
+"R3": {
+"pnl": -115.85,
+"R": -0.12339012367769657,
+"bankroll_after": 823.04,
+"fills": 17,
+"t": "2026-07-18 20:00:00+00:00",
+"source": "kalshi",
+"start": 938.89,
+"yes_pnl": 11.79,
+"no_pnl": -127.64,
+"pnl_exact": -115.84999999999991
+},
+"W": {
+"pnl": 17.51,
+"R": 0.017514000000000123,
+"bankroll_after": 1017.51,
+"fills": 4,
+"t": "2026-07-19 18:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": 0.0,
+"no_pnl": 17.514,
+"pnl_exact": 17.514000000000124
+}
+},
+"bank_after": 823.0420000000003
 },
 {
 "id": "401811959",
 "name": "3M Open",
 "start": "2026-07-23",
 "code": "3MO26",
-"frames": 56,
+"frames": 58,
 "settled": {
 "R1": {
-"pnl": 7.63,
-"R": 0.0076259999999999765,
-"bankroll_after": 1007.63,
-"fills": 3
+"pnl": -7.01,
+"R": -0.007007000000000062,
+"bankroll_after": 992.99,
+"fills": 5,
+"t": "2026-07-24 01:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -14.622,
+"no_pnl": 7.615,
+"pnl_exact": -7.007000000000062
 },
 "R2": {
-"pnl": -22.85,
-"R": -0.022850000000000023,
-"bankroll_after": 984.78,
-"fills": 11
+"pnl": -17.82,
+"R": -0.0179457458411087,
+"bankroll_after": 975.17,
+"fills": 9,
+"t": "2026-07-25 01:00:00+00:00",
+"source": "kalshi",
+"start": 992.99,
+"yes_pnl": 25.96,
+"no_pnl": -43.78,
+"pnl_exact": -17.82000000000005
 },
 "R3": {
-"pnl": -8.83,
-"R": -0.008966506088694324,
-"bankroll_after": 975.95,
-"fills": 8
+"pnl": -112.33,
+"R": -0.11518981760159484,
+"bankroll_after": 862.84,
+"fills": 6,
+"t": "2026-07-25 23:00:00+00:00",
+"source": "kalshi",
+"start": 975.17,
+"yes_pnl": 0.0,
+"no_pnl": -112.33,
+"pnl_exact": -112.33000000000004
 },
 "W": {
-"pnl": 36.41,
-"R": 0.036412000000000035,
-"bankroll_after": 1036.41,
-"fills": 13
+"pnl": -3.66,
+"R": -0.0036559999999999492,
+"bankroll_after": 996.34,
+"fills": 11,
+"t": "2026-07-26 23:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -2.239,
+"no_pnl": -1.417,
+"pnl_exact": -3.655999999999949
 }
 },
-"bank_after": 975.9459999999999
+"bank_after": 862.8429999999998
 },
 {
 "id": "401811960",
 "name": "Rocket Classic",
 "start": "2026-07-30",
 "code": "ROC26",
-"frames": 56,
+"frames": 58,
 "settled": {
 "R1": {
-"pnl": 85.41,
-"R": 0.08541200000000003,
-"bankroll_after": 1085.41,
-"fills": 10
+"pnl": -40.98,
+"R": -0.04097599999999989,
+"bankroll_after": 959.02,
+"fills": 13,
+"t": "2026-07-31 01:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": 38.755,
+"no_pnl": -79.731,
+"pnl_exact": -40.975999999999885
 },
 "R2": {
-"pnl": 106.92,
-"R": 0.09850637361665418,
-"bankroll_after": 1192.33,
-"fills": 12
+"pnl": 84.42,
+"R": 0.08802699411067902,
+"bankroll_after": 1043.44,
+"fills": 25,
+"t": "2026-08-01 00:00:00+00:00",
+"source": "kalshi",
+"start": 959.02,
+"yes_pnl": 85.05,
+"no_pnl": -0.63,
+"pnl_exact": 84.41999999999985
 },
 "R3": {
-"pnl": -193.0,
-"R": -0.16186766773012867,
-"bankroll_after": 999.33,
-"fills": 16
+"pnl": -224.44,
+"R": -0.21509539563215654,
+"bankroll_after": 819.0,
+"fills": 19,
+"t": "2026-08-02 00:00:00+00:00",
+"source": "kalshi",
+"start": 1043.44,
+"yes_pnl": -20.2,
+"no_pnl": -204.24,
+"pnl_exact": -224.43999999999994
 },
 "W": {
-"pnl": 11.92,
-"R": 0.011921000000000162,
-"bankroll_after": 1011.92,
-"fills": 10
+"pnl": -84.95,
+"R": -0.08494599999999991,
+"bankroll_after": 915.05,
+"fills": 21,
+"t": "2026-08-02 23:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -35.082,
+"no_pnl": -49.864,
+"pnl_exact": -84.94599999999991
 }
 },
-"bank_after": 999.3320000000001
+"bank_after": 819.004
 },
 {
 "id": "401811961",
 "name": "Wyndham Championship",
 "start": "2026-08-06",
 "code": "WYC26",
-"frames": 60,
+"frames": 63,
 "settled": {
 "R1": {
-"pnl": 48.11,
-"R": 0.04811200000000008,
-"bankroll_after": 1048.11,
-"fills": 14
+"pnl": -88.71,
+"R": -0.08870999999999993,
+"bankroll_after": 911.29,
+"fills": 16,
+"t": "2026-08-07 00:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -65.326,
+"no_pnl": -23.384,
+"pnl_exact": -88.70999999999992
 },
 "R2": {
-"pnl": -116.28,
-"R": -0.11094234203978197,
-"bankroll_after": 931.83,
-"fills": 10
+"pnl": 23.22,
+"R": 0.02548036300189831,
+"bankroll_after": 934.51,
+"fills": 11,
+"t": "2026-08-08 00:00:00+00:00",
+"source": "kalshi",
+"start": 911.29,
+"yes_pnl": -0.71,
+"no_pnl": 23.93,
+"pnl_exact": 23.219999999999914
 },
 "R3": {
-"pnl": 45.41,
-"R": 0.04873196026751587,
-"bankroll_after": 977.24,
-"fills": 8
+"pnl": -2.96,
+"R": -0.0031674353404457125,
+"bankroll_after": 931.55,
+"fills": 11,
+"t": "2026-08-09 01:00:00+00:00",
+"source": "kalshi",
+"start": 934.51,
+"yes_pnl": -9.26,
+"no_pnl": 6.3,
+"pnl_exact": -2.9599999999999227
 },
 "W": {
-"pnl": 10.15,
-"R": 0.010146000000000072,
-"bankroll_after": 1010.15,
-"fills": 7
+"pnl": -72.54,
+"R": -0.07253600000000017,
+"bankroll_after": 927.46,
+"fills": 18,
+"t": "2026-08-09 23:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -8.433,
+"no_pnl": -64.103,
+"pnl_exact": -72.53600000000017
 }
 },
-"bank_after": 977.242
+"bank_after": 931.5500000000001
 },
 {
 "id": "401811962",
 "name": "FedEx St. Jude Championship",
 "start": "2026-08-13",
 "code": "FESJC26",
-"frames": 52,
+"frames": 54,
 "settled": {
 "R1": {
-"pnl": 10.5,
-"R": 0.010495000000000119,
-"bankroll_after": 1010.5,
-"fills": 14
+"pnl": -19.5,
+"R": -0.019499999999999885,
+"bankroll_after": 980.5,
+"fills": 19,
+"t": "2026-08-13 23:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -19.382,
+"no_pnl": -0.118,
+"pnl_exact": -19.499999999999886
 },
 "R2": {
-"pnl": -69.82,
-"R": -0.06981999999999983,
-"bankroll_after": 940.68,
-"fills": 11
+"pnl": -32.44,
+"R": -0.03308516063233038,
+"bankroll_after": 948.06,
+"fills": 14,
+"t": "2026-08-14 23:00:00+00:00",
+"source": "kalshi",
+"start": 980.5,
+"yes_pnl": -58.0,
+"no_pnl": 25.56,
+"pnl_exact": -32.43999999999994
 },
 "R3": {
-"pnl": -4.33,
-"R": -0.004330000000000041,
-"bankroll_after": 936.35,
-"fills": 3
+"pnl": 4.15,
+"R": 0.004377360082695283,
+"bankroll_after": 952.21,
+"fills": 5,
+"t": "2026-08-15 23:00:00+00:00",
+"source": "kalshi",
+"start": 948.06,
+"yes_pnl": -9.94,
+"no_pnl": 14.09,
+"pnl_exact": 4.150000000000091
 },
 "W": {
-"pnl": 6.27,
-"R": 0.006266000000000076,
-"bankroll_after": 1006.27,
-"fills": 5
+"pnl": -37.59,
+"R": -0.037585999999999786,
+"bankroll_after": 962.41,
+"fills": 12,
+"t": "2026-08-16 23:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -12.45,
+"no_pnl": -25.136,
+"pnl_exact": -37.585999999999785
 }
 },
-"bank_after": 936.3450000000003
+"bank_after": 952.2100000000003
 },
 {
 "id": "401811963",
 "name": "BMW Championship",
 "start": "2026-08-20",
 "code": "BMC26",
-"frames": 50,
+"frames": 53,
 "settled": {
 "R1": {
-"pnl": 3.35,
-"R": 0.0033490000000000464,
-"bankroll_after": 1003.35,
-"fills": 11
+"pnl": -65.7,
+"R": -0.06570499999999993,
+"bankroll_after": 934.3,
+"fills": 11,
+"t": "2026-08-21 03:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -54.774,
+"no_pnl": -10.931,
+"pnl_exact": -65.70499999999993
 },
 "R2": {
-"pnl": -105.72,
-"R": -0.10536712549671143,
-"bankroll_after": 897.63,
-"fills": 7
+"pnl": -163.11,
+"R": -0.17458083367672952,
+"bankroll_after": 771.19,
+"fills": 11,
+"t": "2026-08-22 00:00:00+00:00",
+"source": "kalshi",
+"start": 934.3,
+"yes_pnl": -64.1,
+"no_pnl": -99.01,
+"pnl_exact": -163.11
 },
 "R3": {
-"pnl": 22.11,
-"R": 0.02463155713552024,
-"bankroll_after": 919.74,
-"fills": 3
+"pnl": -25.8,
+"R": -0.03345500755331061,
+"bankroll_after": 745.39,
+"fills": 6,
+"t": "2026-08-22 23:00:00+00:00",
+"source": "kalshi",
+"start": 771.19,
+"yes_pnl": 2.31,
+"no_pnl": -28.11,
+"pnl_exact": -25.79999999999984
 },
 "W": {
-"pnl": -43.38,
-"R": -0.043375,
-"bankroll_after": 956.62,
-"fills": 16
+"pnl": 17.2,
+"R": 0.01719500000000005,
+"bankroll_after": 1017.2,
+"fills": 9,
+"t": "2026-08-23 23:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": 6.133,
+"no_pnl": 11.062,
+"pnl_exact": 17.19500000000005
 }
 },
-"bank_after": 919.739
+"bank_after": 745.3850000000002
 },
 {
 "id": "401811964",
@@ -955,31 +1599,55 @@
 "frames": 42,
 "settled": {
 "R1": {
-"pnl": 30.31,
-"R": 0.03030799999999999,
-"bankroll_after": 1030.31,
-"fills": 13
+"pnl": -12.26,
+"R": -0.012261000000000195,
+"bankroll_after": 987.74,
+"fills": 12,
+"t": "2026-08-27 22:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -20.553,
+"no_pnl": 8.292,
+"pnl_exact": -12.261000000000195
 },
 "R2": {
-"pnl": -30.37,
-"R": -0.02947662252452643,
-"bankroll_after": 999.94,
-"fills": 8
+"pnl": 16.45,
+"R": 0.016654197110775034,
+"bankroll_after": 1004.19,
+"fills": 14,
+"t": "2026-08-28 23:00:00+00:00",
+"source": "kalshi",
+"start": 987.74,
+"yes_pnl": -7.28,
+"no_pnl": 23.73,
+"pnl_exact": 16.449999999999818
 },
 "R3": {
-"pnl": -46.23,
-"R": -0.04623286643771903,
-"bankroll_after": 953.71,
-"fills": 9
+"pnl": -122.91,
+"R": -0.12239727780328218,
+"bankroll_after": 881.28,
+"fills": 11,
+"t": "2026-08-30 00:00:00+00:00",
+"source": "kalshi",
+"start": 1004.19,
+"yes_pnl": -12.57,
+"no_pnl": -110.34,
+"pnl_exact": -122.91000000000008
 },
 "W": {
-"pnl": -58.85,
-"R": -0.0588499999999998,
-"bankroll_after": 941.15,
-"fills": 14
+"pnl": -1.34,
+"R": -0.0013360000000002402,
+"bankroll_after": 998.66,
+"fills": 19,
+"t": "2026-08-30 23:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -20.114,
+"no_pnl": 18.778,
+"pnl_exact": -1.33600000000024
 }
 },
-"bank_after": 953.7080000000003
+"bank_after": 881.2789999999995
 },
 {
 "id": "401850914",
@@ -989,31 +1657,55 @@
 "frames": 51,
 "settled": {
 "R1": {
-"pnl": 142.98,
-"R": 0.14298299999999994,
-"bankroll_after": 1142.98,
-"fills": 17
+"pnl": 6.27,
+"R": 0.006268000000000029,
+"bankroll_after": 1006.27,
+"fills": 19,
+"t": "2026-09-18 01:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -3.485,
+"no_pnl": 9.753,
+"pnl_exact": 6.268000000000029
 },
 "R2": {
-"pnl": 7.09,
-"R": 0.007090000000000032,
-"bankroll_after": 1150.07,
-"fills": 4
+"pnl": 15.58,
+"R": 0.015482952851526559,
+"bankroll_after": 1021.85,
+"fills": 5,
+"t": "2026-09-19 00:00:00+00:00",
+"source": "kalshi",
+"start": 1006.27,
+"yes_pnl": 18.32,
+"no_pnl": -2.74,
+"pnl_exact": 15.579999999999927
 },
 "R3": {
-"pnl": -23.4,
-"R": -0.02034653452433008,
-"bankroll_after": 1126.67,
-"fills": 2
+"pnl": 73.59,
+"R": 0.0720165817225264,
+"bankroll_after": 1095.44,
+"fills": 2,
+"t": "2026-09-19 20:00:00+00:00",
+"source": "kalshi",
+"start": 1021.85,
+"yes_pnl": 0.0,
+"no_pnl": 73.59,
+"pnl_exact": 73.59000000000015
 },
 "W": {
-"pnl": 22.62,
-"R": 0.022620999999999867,
-"bankroll_after": 1022.62,
-"fills": 8
+"pnl": -0.4,
+"R": -0.00039699999999982084,
+"bankroll_after": 999.6,
+"fills": 27,
+"t": "2026-09-20 22:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": 15.845,
+"no_pnl": -16.242,
+"pnl_exact": -0.39699999999982083
 }
 },
-"bank_after": 1126.673
+"bank_after": 1095.438
 },
 {
 "id": "401850915",
@@ -1023,228 +1715,366 @@
 "frames": 55,
 "settled": {
 "R1": {
-"pnl": -153.96,
-"R": -0.15395500000000015,
-"bankroll_after": 846.04,
-"fills": 10
+"pnl": -34.75,
+"R": -0.034750999999999976,
+"bankroll_after": 965.25,
+"fills": 8,
+"t": "2026-10-02 02:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -69.725,
+"no_pnl": 34.974,
+"pnl_exact": -34.750999999999976
 },
 "R2": {
-"pnl": -90.87,
-"R": -0.10740563445206817,
-"bankroll_after": 755.17,
-"fills": 7
+"pnl": 79.74,
+"R": 0.0826108081956055,
+"bankroll_after": 1044.99,
+"fills": 10,
+"t": "2026-10-03 03:00:00+00:00",
+"source": "kalshi",
+"start": 965.25,
+"yes_pnl": 15.22,
+"no_pnl": 64.52,
+"pnl_exact": 79.74000000000001
 },
 "R3": {
-"pnl": -9.18,
-"R": -0.012156122753004357,
-"bankroll_after": 745.99,
-"fills": 2
+"pnl": -3.01,
+"R": -0.002880413095257453,
+"bankroll_after": 1041.98,
+"fills": 7,
+"t": "2026-10-04 01:00:00+00:00",
+"source": "kalshi",
+"start": 1044.99,
+"yes_pnl": -13.68,
+"no_pnl": 10.67,
+"pnl_exact": -3.009999999999991
 },
 "W": {
-"pnl": -39.55,
-"R": -0.039552000000000136,
-"bankroll_after": 960.45,
-"fills": 15
+"pnl": -37.07,
+"R": -0.037069000000000185,
+"bankroll_after": 962.93,
+"fills": 12,
+"t": "2026-10-05 00:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -11.423,
+"no_pnl": -25.646,
+"pnl_exact": -37.06900000000019
 }
 },
-"bank_after": 745.9949999999998
+"bank_after": 1041.979
 },
 {
 "id": "401850916",
 "name": "Baycurrent Classic",
 "start": "2026-10-08",
 "code": "BAC26",
-"frames": 40,
+"frames": 52,
 "settled": {
 "R1": {
-"pnl": -6.25,
-"R": -0.006250000000000114,
-"bankroll_after": 993.75,
-"fills": 3
+"pnl": -70.15,
+"R": -0.07014900000000011,
+"bankroll_after": 929.85,
+"fills": 7,
+"t": "2026-10-08 14:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -33.389,
+"no_pnl": -36.76,
+"pnl_exact": -70.14900000000011
 },
 "R2": {
-"pnl": 21.18,
-"R": 0.02117999999999995,
-"bankroll_after": 1014.93,
-"fills": 1
+"pnl": 31.29,
+"R": 0.03365055261541912,
+"bankroll_after": 961.14,
+"fills": 9,
+"t": "2026-10-09 13:00:00+00:00",
+"source": "kalshi",
+"start": 929.85,
+"yes_pnl": 8.25,
+"no_pnl": 23.04,
+"pnl_exact": 31.290000000000077
 },
 "R3": {
-"pnl": 85.52,
-"R": 0.08551999999999998,
-"bankroll_after": 1100.45,
-"fills": 5
+"pnl": 1.53,
+"R": 0.0015918580104271618,
+"bankroll_after": 962.67,
+"fills": 8,
+"t": "2026-10-10 14:00:00+00:00",
+"source": "kalshi",
+"start": 961.14,
+"yes_pnl": 5.88,
+"no_pnl": -4.35,
+"pnl_exact": 1.5299999999999727
 },
 "W": {
-"pnl": -56.95,
-"R": -0.05695399999999995,
-"bankroll_after": 943.05,
-"fills": 8
+"pnl": -158.95,
+"R": -0.1589530000000001,
+"bankroll_after": 841.05,
+"fills": 28,
+"t": "2026-10-11 08:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -38.632,
+"no_pnl": -120.321,
+"pnl_exact": -158.9530000000001
 }
 },
-"bank_after": 1100.4499999999998
+"bank_after": 962.6709999999999
 },
 {
 "id": "401850917",
 "name": "Butterfield Bermuda Championship",
 "start": "2026-10-22",
 "code": "BUBC26",
-"frames": 38,
+"frames": 39,
 "settled": {
 "R1": {
-"pnl": -63.19,
-"R": -0.06319000000000005,
-"bankroll_after": 936.81,
-"fills": 8
+"pnl": -147.81,
+"R": -0.1478069999999998,
+"bankroll_after": 852.19,
+"fills": 12,
+"t": "2026-10-22 22:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -80.153,
+"no_pnl": -67.654,
+"pnl_exact": -147.8069999999998
 },
 "R2": {
-"pnl": 36.48,
-"R": 0.03647999999999979,
-"bankroll_after": 973.29,
-"fills": 16
+"pnl": 80.18,
+"R": 0.0940866681608508,
+"bankroll_after": 932.37,
+"fills": 13,
+"t": "2026-10-23 23:00:00+00:00",
+"source": "kalshi",
+"start": 852.19,
+"yes_pnl": 64.76,
+"no_pnl": 15.42,
+"pnl_exact": 80.17999999999995
 },
 "W": {
-"pnl": 23.87,
-"R": 0.02387200000000007,
-"bankroll_after": 1023.87,
-"fills": 27
+"pnl": -15.99,
+"R": -0.015988000000000058,
+"bankroll_after": 984.01,
+"fills": 28,
+"t": "2026-10-24 21:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -13.52,
+"no_pnl": -2.468,
+"pnl_exact": -15.988000000000056
 }
 },
-"bank_after": 973.2899999999997
+"bank_after": 932.3730000000002
 },
 {
 "id": "401850978",
 "name": "VidantaWorld Mexico Open",
 "start": "2026-10-29",
 "code": "VIMO26",
-"frames": 48,
+"frames": 52,
 "settled": {
 "R1": {
-"pnl": 586.22,
-"R": 0.5862170000000001,
-"bankroll_after": 1586.22,
-"fills": 8
+"pnl": 74.85,
+"R": 0.07484799999999973,
+"bankroll_after": 1074.85,
+"fills": 13,
+"t": "2026-10-30 01:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": 189.772,
+"no_pnl": -114.924,
+"pnl_exact": 74.84799999999973
 },
 "R2": {
-"pnl": -98.71,
-"R": -0.06222982101440095,
-"bankroll_after": 1487.51,
-"fills": 18
+"pnl": -112.27,
+"R": -0.10445197832623776,
+"bankroll_after": 962.58,
+"fills": 7,
+"t": "2026-10-31 01:00:00+00:00",
+"source": "kalshi",
+"start": 1074.85,
+"yes_pnl": -19.7,
+"no_pnl": -92.57,
+"pnl_exact": -112.26999999999998
 },
 "R3": {
-"pnl": -4.66,
-"R": -0.003132758366851438,
-"bankroll_after": 1482.85,
-"fills": 1
+"pnl": -14.95,
+"R": -0.015531208899434577,
+"bankroll_after": 947.63,
+"fills": 3,
+"t": "2026-11-01 00:00:00+00:00",
+"source": "kalshi",
+"start": 962.58,
+"yes_pnl": -1.66,
+"no_pnl": -13.29,
+"pnl_exact": -14.949999999999932
 },
 "W": {
-"pnl": -32.49,
-"R": -0.03248900000000003,
-"bankroll_after": 967.51,
-"fills": 19
+"pnl": -9.32,
+"R": -0.009319000000000301,
+"bankroll_after": 990.68,
+"fills": 26,
+"t": "2026-11-02 00:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -12.356,
+"no_pnl": 3.037,
+"pnl_exact": -9.319000000000301
 }
 },
-"bank_after": 1482.847
+"bank_after": 947.6279999999998
 },
 {
 "id": "401850979",
 "name": "World Wide Technology Championship",
 "start": "2026-11-05",
 "code": "WOWTC26",
-"frames": 50,
+"frames": 52,
 "settled": {
 "R1": {
-"pnl": 39.12,
-"R": 0.03911999999999989,
-"bankroll_after": 1039.12,
-"fills": 5
-},
-"R2": {
-"pnl": 46.0,
-"R": 0.046,
-"bankroll_after": 1085.12,
-"fills": 4
+"pnl": 226.65,
+"R": 0.226654,
+"bankroll_after": 1226.65,
+"fills": 10,
+"t": "2026-11-06 15:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": 206.387,
+"no_pnl": 20.267,
+"pnl_exact": 226.654
 },
 "R3": {
-"pnl": -3.52,
-"R": -0.003243880861102903,
-"bankroll_after": 1081.6,
-"fills": 4
+"pnl": 3.92,
+"R": 0.0031956851728360833,
+"bankroll_after": 1230.57,
+"fills": 1,
+"t": "2026-11-08 00:00:00+00:00",
+"source": "kalshi",
+"start": 1226.65,
+"yes_pnl": 0.0,
+"no_pnl": 3.92,
+"pnl_exact": 3.9200000000000728
 },
 "W": {
-"pnl": -31.77,
-"R": -0.03176900000000012,
-"bankroll_after": 968.23,
-"fills": 9
+"pnl": 40.12,
+"R": 0.040120999999999865,
+"bankroll_after": 1040.12,
+"fills": 12,
+"t": "2026-11-09 00:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": 2.411,
+"no_pnl": 37.71,
+"pnl_exact": 40.12099999999987
 }
 },
-"bank_after": 1081.6
+"bank_after": 1230.574
 },
 {
 "id": "401850980",
 "name": "Austin Championship pres. by Compliance Solutions",
 "start": "2026-11-12",
 "code": "AUCPBCS26",
-"frames": 50,
+"frames": 52,
 "settled": {
 "R1": {
-"pnl": 102.21,
-"R": 0.10220600000000013,
-"bankroll_after": 1102.21,
-"fills": 6
+"pnl": 91.21,
+"R": 0.09120700000000011,
+"bankroll_after": 1091.21,
+"fills": 7,
+"t": "2026-11-13 15:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": 82.35,
+"no_pnl": 8.857,
+"pnl_exact": 91.20700000000011
 },
 "R2": {
-"pnl": 71.06,
-"R": 0.07105999999999994,
-"bankroll_after": 1173.27,
-"fills": 13
+"pnl": -2.45,
+"R": -0.002245220201116995,
+"bankroll_after": 1088.76,
+"fills": 17,
+"t": "2026-11-14 16:00:00+00:00",
+"source": "kalshi",
+"start": 1091.21,
+"yes_pnl": -46.5,
+"no_pnl": 44.05,
+"pnl_exact": -2.450000000000273
 },
 "R3": {
-"pnl": 211.55,
-"R": 0.18030864271188266,
-"bankroll_after": 1384.82,
-"fills": 15
+"pnl": 293.48,
+"R": 0.26955509815321516,
+"bankroll_after": 1382.24,
+"fills": 21,
+"t": "2026-11-14 23:00:00+00:00",
+"source": "kalshi",
+"start": 1088.76,
+"yes_pnl": 212.96,
+"no_pnl": 80.52,
+"pnl_exact": 293.48
 },
 "W": {
-"pnl": 33.47,
-"R": 0.03346500000000015,
-"bankroll_after": 1033.47,
-"fills": 16
+"pnl": 8.12,
+"R": 0.008119000000000142,
+"bankroll_after": 1008.12,
+"fills": 46,
+"t": "2026-11-17 00:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -27.901,
+"no_pnl": 36.02,
+"pnl_exact": 8.119000000000142
 }
 },
-"bank_after": 1384.8159999999998
+"bank_after": 1382.2369999999999
 },
 {
 "id": "401850981",
 "name": "The RSM Classic",
 "start": "2026-11-19",
 "code": "THRC26",
-"frames": 42,
+"frames": 43,
 "settled": {
 "R1": {
-"pnl": -94.19,
-"R": -0.0941930000000001,
-"bankroll_after": 905.81,
-"fills": 10
+"pnl": 38.8,
+"R": 0.03880499999999984,
+"bankroll_after": 1038.8,
+"fills": 3,
+"t": "2026-11-19 22:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": 0.0,
+"no_pnl": 38.805,
+"pnl_exact": 38.804999999999836
 },
 "R2": {
-"pnl": 161.28,
-"R": 0.17805117425676784,
-"bankroll_after": 1067.09,
-"fills": 5
-},
-"R3": {
-"pnl": 182.52,
-"R": 0.17104509754125036,
-"bankroll_after": 1249.61,
-"fills": 11
+"pnl": 30.47,
+"R": 0.029331780266748625,
+"bankroll_after": 1069.27,
+"fills": 7,
+"t": "2026-11-20 22:00:00+00:00",
+"source": "kalshi",
+"start": 1038.8,
+"yes_pnl": 0.0,
+"no_pnl": 30.47,
+"pnl_exact": 30.4699999999998
 },
 "W": {
-"pnl": -0.39,
-"R": -0.00039000000000010006,
-"bankroll_after": 999.61,
-"fills": 30
+"pnl": 2.28,
+"R": 0.0022770000000001574,
+"bankroll_after": 1002.28,
+"fills": 25,
+"t": "2026-11-23 20:00:00+00:00",
+"source": "kalshi",
+"start": 1000.0,
+"yes_pnl": -9.334,
+"no_pnl": 11.611,
+"pnl_exact": 2.2770000000001573
 }
 },
-"bank_after": 1249.6070000000002
+"bank_after": 1069.2749999999996
 }
 ]

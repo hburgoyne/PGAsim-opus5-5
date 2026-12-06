@@ -159,7 +159,9 @@ were found deliberately.
 19. **Replays include the fit half of 2026** and the test half has since been used (registration
     amendment of 2026-12-05, test-half usage log). The desk's season card now reads
     `data/playback/season.json` (`scripts.build_season`, #32), which reports the fit and test
-    halves separately and is labelled exploratory; neither half is out of sample.
+    halves separately and is labelled exploratory; neither half is out of sample. Re-run 2026-12-05
+(`python -m scripts.build_season 2026`): 0.59x (fit 0.95x, test 0.62x), G -0.54 % per round (CI
+-2.47 .. +1.44).
 20. **Outputs from earlier model versions are kept for the docs' history**:
     `sim_v1_probs_2025_2026.parquet` (v1 ratings), `round_leader_2023_2023.parquet`. Current code
     reproduces v2 (`eval_sim` defaults), not v1. `hole_tables.pkl` was fitted with v1 ratings;
@@ -203,6 +205,9 @@ were found deliberately.
     test-half blend from +1.74 % to +2.93 % per event and H3b from +1.42 % to +1.51 %; neither
     verdict changes (PREREGISTRATION, H3 correction). The fitted constants (w = 0.698, k = 1.133)
     stay as registered. Any later panel rebuild should be followed by `scripts.backtest_winner`.
+    **Extended 2026-12-05:** after the panel was rebuilt with T1, the H2c quote rule and the event
+    mapping, the registered H3 rules give test-half blend -3.31 % per event (H3c, CI -5.14 ..
+    -1.67 %; PREREGISTRATION results of 2026-12-05).
 27. **`scripts/` imports from each other** (`compare_round_leader` and `backtest_winner` import
     from `audit_markets`; `eval_round_leader` from `eval_sim`; `live` and `backtest_winner` from
     `build_playback` / `backtest_round_leader`). Shared helpers belong in `pgasim/` (open, refactor).
@@ -217,16 +222,18 @@ were found deliberately.
     its to-par minus the player's other holes' par if that is 3-5; kept only if strokes - par >= 3.
     PGA Tour: 2,383 of 2,413 recovered; the other 30 are 26 zero-stroke placeholder holes (rejected
     by the >= 3 rule) and 4 holes in 2 player-rounds with two "OTHER" holes each. Korn Ferry
-    (`ntw`): 1,914 of 1,927. The tables are rebuilt; everything downstream of them (snapshots,
-    ratings, evaluations, backtests, playback) still needs the full re-run.
+    (`ntw`): 1,914 of 1,927. The tables are rebuilt and everything downstream (snapshots, hole
+    tables, evaluations, backtests, playback) was re-run on 2026-12-05 (docs/PREREGISTRATION.md,
+    results of 2026-12-05). The skill ratings were not rebuilt in that chain.
 29. **Markets with no ask were dropped from the de-vig** (fixed by the H2c correction). A quote
     with ask $1 (nobody offering) was treated as unusable even when the bid was high, so a
     near-certain round leader (Travelers R1, 22:00) vanished and the renormalised blend gave the
     second favourite 99.9 %; only the 3 % guard stopped trading. Now `Engine.market_probs` and
     `quote_grid` (`pgasim/markets/audit.py`) price a no-ask market with bid >= 50c at
     (bid + 1) / 2 and drop it only when the bid is lower (its model mass is kept, #2). YES buys
-    stay blocked while the ask is $1 (`kelly_targets`). Panels built by `scripts.audit_markets`
-    and `scripts.compare_round_leader` before this change still use the old rule until re-run.
+    stay blocked while the ask is $1 (`kelly_targets`). Both panels were rebuilt with the new rule
+    on 2026-12-05 (`scripts.audit_markets`, `scripts.compare_round_leader`); together with T1 and
+    the event mapping the 2026 winner market's log loss moved from 2.659 to 2.592 (docs/MODEL.md 3b).
 30. **The books could hold YES and NO on the same market** (fixed by the H2c correction):
     `kelly_targets` can buy the side opposite a holding, which locked $1 per pair and paid fees
     on it until settlement. `Book.trade` now nets after every buy, as Kalshi does: each YES/NO pair
@@ -237,7 +244,9 @@ were found deliberately.
     (they subtracted the gross proceeds). `scripts.explore_side_split` attributed P&L by `side` and so left
     redemptions out of both the YES and NO parts; it now uses `side_pnl` (pgasim/markets/backtest.py),
     like `Engine._settle`: each redeemed pair's $1 half to each side, YES + NO = total, column
-    `pnl_pair` (fixed 2026-12-05; its exploratory figures change when re-run).
+    `pnl_pair` (fixed 2026-12-05; re-run the same day, correction under the 2026-11-29 exploratory
+    entry in docs/PREREGISTRATION.md: test-half blend, round leaders YES +0.27 % / NO -2.02 %,
+    winners YES -0.50 % / NO -2.60 % per unit).
 31. **Overlapping round books** (fixed 2026-12-05, I8). The engine settled a round book only once
     every alive player showed 18 x r holes on ESPN, so a book waited for holes ESPN never posted
     ("OTHER" scores, #28) while the next round's book traded on the same bankroll: an audit of the
@@ -278,7 +287,13 @@ were found deliberately.
     pass (the backtests' unit) is reported beside it. Output: `data/playback/season.json` (also git
     commit and numpy / scipy versions); the desk's season card plots the account against settlement
     time with the test half shaded, labelled "Exploratory replay, not a test", next to the
-    registered H2 verdict. Season figures are pending the full re-run with the T1 timing and H2c execution changes.
+    registered H2 verdict. Re-run 2026-12-05 with the T1 timing and H2c execution: 38 events, 99 round
+    books, **0.59x** (fit 0.95x, test 0.62x; without the best 1 / 3 / 10 rounds 0.44x / 0.28x /
+    0.13x), G -0.54 % per round (CI -2.47 .. +1.44), peak open cost 49.9 % of the bankroll, 0
+    overlaps, 0 unsettled; fixed $1,000 per round G -0.57 % (test -1.02 %). Exploratory. The
+    card's verdict list (`verdict` in season.json) is read from the H2-family rows of the
+    PREREGISTRATION summary table when `build_season` runs; season.json was rebuilt after the H2c
+    row was added (same figures).
 33. **Kelly sizes were not reproducible across machines** (fixed 2026-12-05, I12). `kelly_targets`
     solved with scipy's L-BFGS-B; the replay gave 15.30x on one machine and 15.18x committed (Genesis
     R1 +11.9 % vs +13.3 %), because the optimiser's stopping point, and with it `int(size)`, differed

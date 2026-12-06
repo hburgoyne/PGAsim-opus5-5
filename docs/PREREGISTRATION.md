@@ -14,6 +14,9 @@ entry and the entry itself is never edited afterwards (git history is the record
 | H3 / H3b | Trade winner markets with the blend; hold vs take profit | fit 2025, test 2026 (39 events) | **Failed** (+2.9 % / +1.5 % per event on the current panel, CIs include 0; first scored +1.7 % / +1.4 %, see H3 correction) |
 | H4 / H4m | Buy NO only (blend; de-vigged market as a model-free longshot fade) | live recordings from 2026-12-01, round leaders after 60 event-rounds, winners after 20 events | pending |
 | H5 | Winner markets, buy YES only with the blend | live recordings from 2026-12-01, evaluated after 40 events | pending |
+| H2c | H2 re-scored with the corrected execution and universe (and T1 timing) | as H2 (45 test event-rounds) | **Failed** (re-scored 2026-12-05: -2.07 % per round at $1k, CI -4.33 .. +0.25 %; below every market-only placebo; same with suspect rounds excluded) |
+| H3c | H3 / H3b re-scored with the corrected execution and universe (and T1 timing) | as H3 (39 test events) | **Failed** (re-scored 2026-12-05: hold -3.31 %, take profit -4.08 % per event, both CIs below 0; same with suspect rounds excluded) |
+| T1 | Hole-timing correction (model-only re-scores) | 2016-2026 | Corrections reported 2026-12-05: round-leader blend vs sharpened market +0.052 nats on the test half (CI +0.010 .. +0.095); winner blend vs sharpened +0.001 (CI -0.057 .. +0.070) |
 
 Fixed values the live engine uses from these registrations: round-leader blend weight 0.623 and
 sharpening 1.21 (H2); winner blend weight 0.698 and sharpening 1.133 (H3); edge 1c after fees,
@@ -574,3 +577,166 @@ half to each side, so YES + NO = the total. `Engine._settle` already did this;
 `side_pnl` (new column `pnl_pair`). This changes the descriptive numbers of the 2026-11-29
 exploratory YES vs NO split when it is re-run; that entry is not edited, and its re-run figures are
 reported as a correction below it.
+
+## Results (2026-12-05): H2c / H3c re-scores, T1 corrections, side-split correction
+
+Run on commit `48619924` (the H2c / H3c / H4c, T1 and amendment entries above were committed
+before any of this was computed). Commands, in order: `python -m scripts.check_timing`,
+`python -m scripts.fit_hole_tables`, `python -m scripts.eval_sim 2016 2026`,
+`python -m scripts.audit_markets`, `python -m scripts.compare_market v2`,
+`python -m scripts.eval_round_leader 2026 2026 hourly`, `python -m scripts.compare_round_leader`,
+`python -m scripts.backtest_round_leader 1000` (also `10000`, `1000 --exclude-suspect`,
+`1000 --sensitivity strict|slip1|guard3`), `python -m scripts.backtest_winner 1000` (also
+`--exclude-suspect`, `--sensitivity strict|slip1|guard3`), `python -m scripts.explore_side_split`,
+`python -m scripts.build_playback 2026 --rebuild`, `python -m scripts.build_season 2026`. The
+`median3` timing sensitivity re-ran `build_snapshots`, `eval_sim 2016 2026`, `audit_markets`,
+`eval_round_leader 2026 2026 hourly`, `compare_round_leader`, `backtest_round_leader 1000` and
+`backtest_winner 1000` with `PGASIM_TIMING=median3`. Every backtest asserted its ledger per unit
+(cash + settled payouts = final bankroll) and completed. The `PGASIM_TIMING_ANCHORS=0` sensitivity
+(T1) was not run.
+
+Summary: **H2c failed, H3c failed** (both exits). The all-rounds and suspect-excluded results
+agree on both, so the "inconclusive" rule does not apply. The corrections downgrade H2 from
+"failed narrowly" to failed: the blend's G is negative on the test half and below every
+market-only placebo. The round-leader log-loss gain over the sharpened market survives the T1
+re-timing (smaller); the winner gain does not.
+
+### H2c result: **FAILED**
+
+`scripts.backtest_round_leader`, G = mean ln(1 + R) per event-round, bootstrap 95 % CI over
+event-rounds, registered constants (w = 0.623, k = 1.21):
+
+| Half | Signal | G at $1,000 | 95 % CI | w/o best | G at $10,000 | 95 % CI |
+|---|---|---|---|---|---|---|
+| fit (40) | blend | -1.29 % | -4.59 .. +2.21 | -2.10 % | -1.31 % | -4.13 .. +1.48 |
+| fit | market (a) | -0.71 % | -2.42 .. +1.05 | | -0.64 % | |
+| fit | sharpened (b) | -0.18 % | -2.16 .. +1.86 | | -0.00 % | |
+| fit | stale blend (c) | -2.49 % | -6.13 .. +1.28 | | -2.51 % | |
+| fit | simulator (d) | -3.77 % | -7.64 .. +0.30 | | -3.05 % | |
+| **test (45)** | **blend** | **-2.07 %** | **-4.33 .. +0.25** | -2.51 % | **-0.67 %** | **-3.12 .. +1.82** |
+| test | market (a) | -1.55 % | -3.19 .. -0.33 | | -0.89 % | -1.83 .. -0.05 |
+| test | sharpened (b) | -1.95 % | -4.02 .. -0.10 | | -1.18 % | |
+| test | stale blend (c) | -1.77 % | -4.38 .. +0.88 | | -1.37 % | |
+| test | simulator (d) | -2.66 % | -5.48 .. +0.39 | | -1.93 % | |
+
+Test half, blend at $1,000: traded in 45 of 45 event-rounds, 9.5 fills and $463 staked per round
+(net cash outlay, amendment (c)), fees $8.6.
+
+Against the pass criteria (test half, $1,000): G > 0 **no**; lower bound > 0 **no**; above every
+placebo **no** (below the market, sharpened and stale placebos; above the simulator alone);
+positive without the best event-round **no**; ledger reconciles yes. **Failed.**
+
+**Placebo caveat (rule 4, N6).** The market-only placebos are scaled to 1 - U with the model's U,
+so they carry model information (2026 round-leader panel: mean U 11.7 % fit, 7.5 % test). In the
+`guard3` run, where that contamination is at most 3 %, the blend still trails both market-only
+placebos (test: blend -1.67 %, market -0.25 %, sharpened -0.37 %), so the ordering is not an
+artefact of the contamination.
+
+**Sensitivities** (test half, $1,000 unless stated; not pass criteria):
+
+| Run | blend G | 95 % CI | market | sharpened | stale blend | simulator |
+|---|---|---|---|---|---|---|
+| primary | -2.07 % | -4.33 .. +0.25 | -1.55 % | -1.95 % | -1.77 % | -2.66 % |
+| suspect rounds excluded (`--exclude-suspect`) | -2.07 % | -4.45 .. +0.21 | -1.55 % | -1.95 % | -1.77 % | -2.66 % |
+| `strict` (fills strictly through the limit) | -2.39 % | -4.67 .. -0.06 | -1.58 % | -2.20 % | -1.73 % | -3.68 % |
+| `slip1` (every fill 1c worse) | -3.61 % | -5.75 .. -1.40 | -1.76 % | -2.32 % | -3.34 % | -6.04 % |
+| `guard3` (no decision while U > 3 %) | -1.67 % | -3.95 .. +0.60 | -0.25 % | -0.37 % | -2.11 % | -2.41 % |
+| T1 `median3` timing (`PGASIM_TIMING=median3`) | -1.52 % | -3.85 .. +0.79 | -1.29 % | -1.54 % | -0.75 % | -2.18 % |
+
+Suspect-round exclusion: 17 suspect rounds are listed, 6 of them in the round-leader panel, all
+in the fit half (fit 40 -> 34 event-rounds; fit blend -1.82 %, CI -4.36 .. +0.99). The two
+test-half suspect rounds (World Wide Technology R2, RSM Classic R3) have at most 3 hourly
+snapshots under the delayed timing and are not among the 45 test event-rounds, so the test rows
+are the same event-rounds (CIs differ only by the bootstrap draw). Fit half under the other
+sensitivities: strict -0.89 %, slip1 -2.54 %, guard3 -0.42 %, median3 -0.47 %.
+Pass / fail agrees in every run (G < 0 throughout), so the verdict is not "inconclusive".
+
+### H3c result: **FAILED** (hold and take profit)
+
+`scripts.backtest_winner 1000`, G per event, bootstrap 95 % CI over events, registered constants
+(w = 0.698, k = 1.133). "Hold" is the H3 edge-flip exit (`flip` in the output), "take profit" the
+H3b convergence exit (`converge`):
+
+| Exit | Signal | Fit 2025 (34) | Test 2026 (39) | Test 95 % CI | Test w/o best |
+|---|---|---|---|---|---|
+| hold (H3) | **blend** | -1.01 % | **-3.31 %** | -5.14 .. -1.67 | -3.54 % |
+| hold | market itself | -1.23 % | -0.84 % | -1.62 .. -0.11 | -1.00 % |
+| hold | sharpened | -0.91 % | -1.00 % | -2.21 .. +0.22 | |
+| hold | stale blend | -0.03 % | -3.09 % | -6.38 .. +1.35 | |
+| hold | simulator | -2.77 % | -2.96 % | -4.68 .. -1.38 | |
+| take profit (H3b) | **blend** | -1.93 % | **-4.08 %** | -6.83 .. -0.98 | -5.02 % |
+| take profit | market itself | -1.28 % | -0.89 % | -1.64 .. -0.15 | |
+| take profit | sharpened | -0.95 % | -1.05 % | | |
+| take profit | stale blend | -2.58 % | -7.21 % | | |
+| take profit | simulator | -2.36 % | -6.87 % | | |
+
+Test, blend: hold 14.5 buys and 5.5 sells per event, $619 staked, fees $8.5; take profit 29.6
+buys, 17.7 sells, $1,282 staked, fees $20.4. Against the criteria: G > 0 no, lower bound > 0 no
+(the whole CI is below 0 for both exits), above every placebo no, positive without the best event
+no. **Both fail.** The $10,000 run was not made for H3c (none was reported for H3 either).
+Placebo caveat as for H2c (rule 4): the market-only rows are scaled by the model's 1 - U; in the
+`guard3` run (contamination at most 3 %) the blend still trails both market-only placebos.
+
+**Sensitivities** (test 2026, blend; placebos in brackets: market / sharpened):
+
+| Run | hold G | 95 % CI | take profit G | 95 % CI |
+|---|---|---|---|---|
+| primary | -3.31 % [-0.84 / -1.00] | -5.14 .. -1.67 | -4.08 % [-0.89 / -1.05] | -6.83 .. -0.98 |
+| suspect hours excluded (`--exclude-suspect`; 18,746 of 369,698 snapshot rows) | -3.78 % [-0.87 / -0.97] | -5.84 .. -1.91 | -4.58 % [-0.91 / -0.97] | -7.26 .. -1.59 |
+| `strict` | -2.27 % [-0.84 / -1.01] | -4.06 .. -0.59 | -4.47 % [-0.89 / -1.07] | -7.17 .. -1.50 |
+| `slip1` | -4.57 % [-1.30 / -1.58] | -6.35 .. -2.93 | -7.85 % [-1.34 / -1.68] | -10.80 .. -4.71 |
+| `guard3` (run after the chain, same commit) | -1.30 % [-0.33 / -0.33] | -3.30 .. +0.70 | -2.44 % [-0.33 / -0.50] | -4.89 .. +0.35 |
+| T1 `median3` timing | -0.97 % [-0.99 / -0.88] | -2.17 .. +0.09 | -1.22 % [-1.00 / -1.21] | -3.09 .. +0.64 |
+
+The fit half is unchanged by the exclusion (no 2025 round has anchors). Under `median3` the fit
+half is positive (hold +0.91 %, CI -0.97 .. +3.58; take profit +1.12 %) and the test half is
+close to the market placebo; no run passes. Pass / fail agrees in every run.
+
+### T1: model-only corrections
+
+Hole-time checks (`scripts.check_timing`): 2,847 staggered anchors in 30 events (fit 1,037, test
+1,810); leave-one-tee-group-out 3.0 % finish more than 5 min after the estimate (fit 2.5 %, test
+3.3 %); 117 round-leader event-rounds, 28 suspended, 17 suspect (test half 2). Hole tables refitted
+(`scripts.fit_hole_tables`: 22 / 32 / 30 bins for par 3 / 4 / 5).
+
+| Score | Before T1 (MODEL.md, 2026-11-28) | T1 primary | T1 `median3` | T1, suspect rounds excluded |
+|---|---|---|---|---|
+| Winner simulator v2, 2016-2023 (356 events) | 2.639 | 2.639 | 2.635 | |
+| Winner simulator v2, 2024-2026 (131) | 2.690 | 2.690 | 2.685 | |
+| B0, 2016-2023 / 2024-2026 | 2.983 / 2.947 | 2.983 / 2.949 | 2.977 / 2.944 | |
+| Kalshi 2026 (39): blend vs market | +0.069 (CI +0.016 .. +0.128) | +0.013 (CI -0.030 .. +0.061) | not run | +0.015 (CI -0.021 .. +0.052) |
+| Kalshi 2026: blend vs sharpened | +0.060 (CI -0.009 .. +0.137) | +0.001 (CI -0.057 .. +0.070) | not run | +0.005 (CI -0.045 .. +0.057) |
+| Round leaders, test (45): blend vs market | +0.093 (CI +0.044 .. +0.146) | +0.055 (CI +0.040 .. +0.072) | +0.056 (CI +0.017 .. +0.088) | +0.055 (45, same rounds) |
+| Round leaders, test: blend vs sharpened | +0.078 (CI +0.027 .. +0.138) | +0.052 (CI +0.010 .. +0.095) | +0.053 (CI +0.005 .. +0.102) | +0.052 (same rounds) |
+| Round leaders, fit: blend vs sharpened | | +0.012 (CI -0.045 .. +0.075; 40) | +0.027 (40) | +0.034 (34) |
+
+Winner rows: `scripts.eval_sim 2016 2026` and `scripts.compare_market v2` (blend weight and
+sharpening refitted on 2025 by that script's protocol: w = 0.636, k = 1.125; H3 keeps its
+registered 0.698 / 1.133). Round-leader rows: `scripts.compare_round_leader`, whose protocol refits
+the blend weight on the fit half: **w = 0.183** (`median3`: 0.249), k = 1.244, against the
+registered 0.623 the H2c backtests use; the refitted weight is reported as exploratory and changes
+no registered constant. The fit half has 40 event-rounds (49 in the 2026-11-28 run). The
+round-leader log-loss result holds under every timing setting (lower bound above 0); the winner
+blend no longer gains over the market or the sharpened placebo.
+
+### Correction to the exploratory YES vs NO split (amendment (d))
+
+`python -m scripts.explore_side_split` re-run with `side_pnl` and the H2c / T1 code (still
+exploratory; both halves seen). Test half, two-sided blend, mean P&L per unit split by side:
+round leaders -1.75 % = YES +0.27 % [-1.21, +1.97] + NO -2.02 % [-3.57, -0.44] ($36 / $427
+staked); winners -3.10 % = YES -0.50 % [-1.00, -0.01] + NO -2.60 % [-4.19, -1.10] ($26 / $593).
+One side only, G (test): round leaders blend YES -0.18 % [-2.52, +2.35], NO -2.13 %
+[-4.08, -0.23]; market-only NO fade -1.53 % [-3.10, -0.33]; winners blend YES -4.30 %
+[-6.74, -1.53], NO -2.70 % [-4.63, -0.87]; market-only NO fade -0.84 % [-1.62, -0.11]. The
+2026-11-29 reading ("all of the edge is on the YES side"; winner YES-only +5.53 %) does not
+survive the corrections: the winner YES-only test figure is now -4.30 %. H4 / H4m and H5 are
+forward tests on live recordings and are not scored here (H4c, the H2c rules applied to them,
+has no historical score).
+
+### Exploratory: 2026 season replay
+
+`python -m scripts.build_season 2026` (one $1,000 account over 38 events / 99 round books,
+concurrent events on the same money): **0.59x** (fit 0.95x over 48 rounds, test 0.62x over 51;
+without the best 1 / 3 / 10 rounds 0.44x / 0.28x / 0.13x); G -0.54 % per round (CI -2.47 ..
++1.44); peak open cost 49.9 % of the bankroll, no overlapping books. Fixed $1,000 per round: G
+-0.57 % (CI -2.52 .. +1.40), fit -0.10 %, test -1.02 %. Exploratory (amendment (b)), not a test.

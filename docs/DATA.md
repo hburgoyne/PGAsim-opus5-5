@@ -1,6 +1,10 @@
 # Data sources and tables
 
-**Pending the 2026-12-05 full re-run:** the tables were rebuilt (OTHER-hole par recovery, candle price columns, event mapping); row counts below predate the rebuild.
+Row counts below are from the tables rebuilt on 2026-12-05 (OTHER-hole par recovery, candle price
+columns, event mapping), counted from `data/processed/*.parquet` (written by `pgasim.data.build`
+and `pgasim.markets.build`). Against the 2026-11-28 counts only the DP World Tour moved (630 -> 631
+events, one 2027-season event; 253k -> 254k rounds); PGA Tour and Korn Ferry counts are unchanged
+at this precision.
 
 All raw responses are cached as gzip JSON under `data/raw/<source>/` and committed (except DataGolf,
 see below), so every processed table can be rebuilt offline:
@@ -17,8 +21,21 @@ python -m pgasim.markets.build                  # -> data/processed/kalshi_*
 ```
 
 Every processed table, its columns and the script that writes it are listed in
-docs/ARCHITECTURE.md. Sizes (2026-11-28): raw ESPN 80 MB (all tours), raw Kalshi 175 MB,
-raw OWGR 27 MB, processed tables 146 MB, UI playback 9 MB.
+docs/ARCHITECTURE.md. Sizes (2026-12-05, `du`): raw ESPN 78 MB (all tours), raw Kalshi 166 MB,
+raw OWGR 27 MB, committed processed tables 112 MB, UI playback 12 MB. Kalshi tables: 54 series,
+4,106 events, 79,131 markets, 3.43M hourly candles. `snapshots_1h`: 2,620,440 rows, 487 events.
+
+**T1 timing-sensitivity files.** A run with `PGASIM_TIMING=median3` (or `PGASIM_TIMING_ANCHORS=0`)
+writes every table derived from the hole times with a `_median3` (`_noanchors`) suffix. The large
+intermediates `sim_v2_probs_2016_2026_median3` (32 MB), `snapshots_1h_median3`,
+`market_panel_1h_median3` and `audit_market_vs_b0_median3` are **not committed**; rebuild them
+with `PGASIM_TIMING=median3 python -m scripts.build_snapshots`, then `scripts.eval_sim 2016 2026`
+and `scripts.audit_markets` under the same variable. The small outputs that the docs quote are
+committed: `h2_backtest_1000_median3`, `h3_backtest_1000_median3` and
+`round_leader_vs_market_2026_median3` (from `eval_round_leader 2026 2026 hourly`,
+`compare_round_leader` and the two backtests under the same variable). The execution
+sensitivities (`_strict`, `_slip1`, `_guard3`) and the suspect-round exclusion (`_xs`) of the
+backtests are small and committed (docs/ARCHITECTURE.md, scripts table).
 
 Re-running a fetch only requests what is not cached yet (each response is written atomically),
 so every fetch is restartable. For long runs on the cloud session, wrap the command so `data/` is
@@ -65,7 +82,7 @@ shared across tours, so the ratings pool all of them (docs/MODEL.md 1).
 
 | League | Seasons | Events | Rounds | Hole-by-hole |
 |---|---|---|---|---|
-| `eur` DP World Tour | 2010-2026 | 630 | 253k | no (round scores only) |
+| `eur` DP World Tour | 2010-2027 | 631 | 254k | no (round scores only) |
 | `ntw` Korn Ferry Tour | 2010-2026 | 439 | 194k | yes |
 | `liv` LIV Golf | 2022-2026 | 62 | 10k | no (round scores only) |
 

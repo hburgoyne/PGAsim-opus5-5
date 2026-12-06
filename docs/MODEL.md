@@ -99,12 +99,15 @@ per-hole SDs 0.61 / 0.65 / 0.73 add to a round SD of 2.80. Out-of-sample calibra
 The round simulator plays every remaining hole to the end of a target round, with conditions per
 (round, wave, par) estimated from the field's completed holes and a shared wave shock, and pays
 tied leaders 1/N (Kalshi's round-leader rule). Pre-round log loss of the actual leader
-(2023 only so far): R1 4.63 (uniform 4.77), R2 2.52 (4.76), R3 1.72 (4.24). The round-1 leader
+(2023): R1 4.63 (uniform 4.77), R2 2.52 (4.76), R3 1.72 (4.24); 2026 in 3c. The round-1 leader
 is close to a lottery before play starts.
 
 ## 3. Results (time-averaged winner log loss, hourly snapshots during play, each event equal)
 
-**Pending the 2026-12-05 full re-run** (T1 hole timing, H2c execution, rebuilt tables; docs/PREREGISTRATION.md): the figures below predate it.
+**Historical (v1 simulator, run of 2026-11-28, before the T1 hole timing).** The v1 simulator is
+superseded and was not re-run on 2026-12-05; current figures are in 3b (winner) and 3c (round
+leaders). The tables and the timing checks below are kept for the record; the 2026-12-05 re-run
+moved the 2026 market comparison materially (3b), so read them as pre-T1.
 
 All events with tee times:
 
@@ -149,34 +152,37 @@ Neither check is proof. The clean test is forward: live recordings of ESPN and K
 
 ## 3b. v2 results (all-tour + OWGR ratings, today's conditions)
 
-**Pending the 2026-12-05 full re-run** (T1 hole timing, H2c execution, rebuilt tables; docs/PREREGISTRATION.md): the figures below predate it.
-
 `python -m scripts.eval_sim 2016 2026`, then `python -m scripts.compare_market v2` (blend
-weight and sharpening fitted on 2025, 2026 scored once). Numbers below are from the latest run
-(2026-11-28, after the market panel was regenerated with the completed winner candles; the first
-run gave w = 0.698, k = 1.133, which H3 uses, and 2026 blend 2.579 vs market 2.649):
+weight and sharpening fitted on 2025, 2026 scored once). Re-run 2026-12-05 after the T1 hole
+timing (docs/PREREGISTRATION.md T1), the rebuilt tables and the rebuilt market panel (H2c rule 5,
+event mapping). H3 keeps its registered w = 0.698, k = 1.133.
 
 | | 2016-2023 (356) | 2024-2026 (131) | Kalshi 2025 (34) | Kalshi 2026 (39) |
 |---|---|---|---|---|
-| B0 leaderboard | 2.983 | 2.947 | 2.930 | 2.960 |
-| B1 pre-tournament only | 3.858 | 4.027 | | |
-| Simulator v1 (historical) | | 2.763 | 2.555 | 2.661 |
-| Simulator v2 | 2.639 | **2.690** | 2.555 | 2.666 |
-| Market / sharpened (k = 1.11) | | | 2.682 / 2.671 | 2.659 / 2.650 |
-| Blend v2 (w = 0.71) | | | 2.464 | **2.590** |
+| B0 leaderboard | 2.983 | 2.949 | 2.943 | 3.009 |
+| B1 pre-tournament only | 3.852 | 4.035 | | |
+| Simulator v2 | 2.639 | **2.690** | 2.565 | 2.709 |
+| Market / sharpened (k = 1.125) | | | 2.640 / 2.629 | 2.592 / 2.581 |
+| Blend v2 (w = 0.636) | | | 2.456 | **2.580** |
 
-v2 blend vs market on 2026: +0.069 (CI +0.016 .. +0.128); vs the sharpened market +0.060
-(CI -0.009 .. +0.137), still not significant against the placebo. The better ratings help most
-for weak and new players and so move winner probabilities little. **The market keeps a ~0.15-nat
-edge before the event** (2026: 3.86 vs 4.02); our pre-tournament probabilities are well
+v2 blend vs market on 2026: **+0.013 (CI -0.030 .. +0.061)**, better in 46 % of events; vs the
+sharpened market +0.001 (CI -0.057 .. +0.070); the simulator alone is 0.117 nats worse than the
+market (CI -0.189 .. -0.038). Without the snapshot hours of T1 suspect rounds: blend vs market
++0.015 (CI -0.021 .. +0.052), vs sharpened +0.005 (CI -0.045 .. +0.057). **What changed:**
+before the re-run (2026-11-28) the blend gained +0.069 over the market (CI +0.016 .. +0.128) and
++0.060 over the sharpened placebo; the 2026 market now scores 2.592 instead of 2.659 (rebuilt
+panel, whose changes are: no-ask leaders priced at (bid + 1) / 2, causal > 100-contract universe, the 2026 Open and
+PGA Championship mapped) and the simulator 2.709 instead of 2.666 (holes seen later under T1).
+The winner blend no longer beats the market. Simulator-only scores barely move (2016-2023 2.639
+both times; `PGASIM_TIMING=median3`: 2.635 / 2.685). The better ratings help most for weak and
+new players and so move winner probabilities little. **The market keeps a ~0.15-nat
+edge before the event** (2026: 3.86 vs 4.02; 2026-11-28 run, pre-event snapshots, not re-run); our pre-tournament probabilities are well
 calibrated (best sharpening exponent 1.08, gain 0.0035), so the gap is information (likely
 strokes-gained categories, course fit, news), not calibration. Tuning the ratings directly on
 pre-tournament winner log loss gained only 0.006 nats (round SD 2.61 instead of 2.8; not adopted
 yet).
 
 ## 3c. Round-leader markets: the first signal that passes the log-loss gate
-
-**Pending the 2026-12-05 full re-run** (T1 hole timing, H2c execution, rebuilt tables; docs/PREREGISTRATION.md): the figures below predate it.
 
 `python -m scripts.eval_round_leader 2026 2026 hourly` then
 `python -m scripts.compare_round_leader`. Hourly snapshots during each round (and 1 h before it),
@@ -186,17 +192,34 @@ and scored on the rest (split fixed before the first run). Tournaments are mappe
 winner market's code (an earlier date-based mapping matched some round-1 markets to the previous
 week's event; fixed before these results).
 
-| Period | Event-rounds | Market | Sharpened (k = 1.21) | Hole simulator | Blend (w = 0.62) |
+Re-run 2026-12-05 with the T1 hole timing (which `eval_round_leader` now uses for its conditions
+too) and the H2c panel rule 5:
+
+| Period | Event-rounds | Market | Sharpened (k = 1.244) | Hole simulator | Blend (w = 0.183) |
 |---|---|---|---|---|---|
-| Jan-Jun 2026 (fit) | 49 | 2.031 | 1.999 | **1.833** | 1.880 |
-| Jul-Nov 2026 (test) | 45 | 2.074 | 2.059 | 2.098 | **1.981** |
+| Jan-Jun 2026 (fit) | 40 | 1.814 | 1.776 | 1.964 | **1.764** |
+| Jul-Nov 2026 (test) | 45 | 2.031 | 2.028 | 2.254 | **1.976** |
 
-Test, by round: R1 leader 2.885 / 2.919 / **2.804** (market / sim / blend, 15 event-rounds),
-R2 1.841 / 1.932 / **1.778** (16), R3 1.471 / 1.407 / **1.332** (14).
-**Blend vs sharpened market on the test half: +0.078 nats (95 % CI +0.027 .. +0.138), better in
-62 % of event-rounds**; vs the raw market +0.093 (CI +0.044 .. +0.146).
+Test, by round: R1 leader 2.835 / 3.196 / **2.799** (market / sim / blend, 15 event-rounds),
+R2 1.798 / 2.064 / **1.739** (16), R3 1.438 / 1.463 / **1.365** (14).
+**Blend vs sharpened market on the test half: +0.052 nats (95 % CI +0.010 .. +0.095), better in
+58 % of event-rounds**; vs the raw market +0.055 (CI +0.040 .. +0.072). Fit half: +0.012 vs the
+sharpened market (CI -0.045 .. +0.075). Suspect rounds excluded (T1): fit 34 event-rounds, +0.034
+vs sharpened (CI -0.027 .. +0.102); the test half keeps all 45 (its 2 suspect rounds are not in
+the panel). `PGASIM_TIMING=median3`: w = 0.249, test +0.053 vs sharpened (CI +0.005 .. +0.102).
 
-Timing check (lead-lag of hourly logit changes, players with p > 2 %): market change vs
+**What changed and why** (correction under registration T1): before the re-run the test gain was
++0.078 (CI +0.027 .. +0.138) with w = 0.62 fitted on 49 fit-half event-rounds; under the later
+(T1) hole times the simulator alone is worse than the market overall in both halves (fit 1.964
+vs 1.814; test 2.254 vs 2.031, every round) and the refitted weight on it falls to **0.183**. That weight is exploratory: the registered H2 / H2c backtests
+and the live engine keep **w = 0.623, k = 1.21** (docs/PREREGISTRATION.md), and with them the
+H2c re-score lost money on both halves (section 4). The 2026 test half is spent (amendment (b)),
+so the refitted weight cannot be tested on it.
+
+Pre-round log loss of the actual leader, 2026 (`eval_round_leader 2026 2026 hourly`): R1 4.647
+(uniform 4.691), R2 2.995 (4.689), R3 1.613 (4.29).
+
+Timing check (pre-T1 run of 2026-11-28, not re-run; lead-lag of hourly logit changes, players with p > 2 %): market change vs
 simulator change in the same hour 0.585, previous hour -0.002, next hour 0.246. The market leads
 the simulator slightly, so the estimated hole times are not early and there is no sign of
 look-ahead.
@@ -208,11 +231,15 @@ pre-registered strategy round.
 
 ## 4. Next steps
 
-1. **Phase 3: done.** Round-leader trading (H2) narrowly failed: test half +1.4 % per
-   event-round at $1,000 (CI -1.2 .. +4.1 %), +1.9 % at $10,000 (CI -0.5 .. +4.4 %); every
-   market-only placebo negative. Winner trading (H3 / H3b) failed; taking profit early did not
-   help. The live engine's replay of 2026 agrees (round leaders, test half: +1.9 % per round,
-   CI -0.8 .. +4.7 %, 50 event-rounds). Season bankroll simulation: `scripts/season_montecarlo.py`.
+1. **Phase 3: done.** Round-leader trading (H2) narrowly failed when first scored (test half
+   +1.4 % per event-round at $1,000, CI -1.2 .. +4.1 %). Re-scored with the corrected execution
+   and hole timing (H2c, 2026-12-05) it **failed outright**: test -2.07 % per event-round at
+   $1,000 (CI -4.33 .. +0.25 %), -0.67 % at $10,000 (CI -3.12 .. +1.82 %), below the
+   market-only placebos; the same with suspect rounds excluded. Winner trading failed in both
+   versions (H3c: hold -3.31 %, take profit -4.08 % per event, both CIs below 0). The 2026 season
+   replay of the live engine (`scripts.build_season`, exploratory) ends at 0.59x (fit 0.95x, test
+   0.62x); fixed $1,000 per round, test half G -1.02 %. Season bankroll simulation:
+   `scripts/season_montecarlo.py`.
 2. **Phase 4: live desk built** (docs/LIVE.md). Next: the H2b forward test on live recordings,
    from the Hero World Challenge (2026-12-03), with real hole timing and order books.
 3. **Re-run the market comparisons and H2/H3 with `pgasim/names.py` matching**
